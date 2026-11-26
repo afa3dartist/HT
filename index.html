@@ -377,7 +377,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div><div class="brand">Hattrick · Projecte llarg termini <span class="brand-v">v11-12</span></div></div>
+    <div><div class="brand">Hattrick · Projecte llarg termini <span class="brand-v">v11-13</span></div></div>
     <div class="top-btns"><button class="sync-btn" onclick="hardRefresh()" title="Actualitza l'app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><button class="sync-btn" id="sync-btn" onclick="openSync()" title="Sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 0 0 .5-9 6 6 0 0 0-11.6-1.6A4 4 0 0 0 6 19h11.5z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -398,6 +398,7 @@
 
   <section class="tab" id="t-squad">
     <div class="sec-head"><h2>Plantilla</h2><div style="display:flex;gap:8px"><button class="add" style="background:var(--panel2);color:var(--ink)" onclick="editCoach()"><span class="cone"><i></i></span> Personal</button><button class="add" style="background:var(--panel2);color:var(--ink)" onclick="editPlanned()">+ A fitxar</button><button class="add" onclick="editPlayer()">+ Jugador</button></div></div>
+    <div id="ht-bar"></div>
     <div id="squad"></div>
   </section>
 
@@ -457,14 +458,6 @@ function seed(){return{
    competicio:"Competir per pujar a 5a (V)",
    traspassos:"Per definir — reforços?"}
  ],
- miles:[
-  {id:uid(),title:"Canvi d'entrenament: Defensa → Jugades",date:"2026-11-24",
-   season:"Temporada actual",done:false,
-   desc:"Fi de la fase de defensa (~+4). Comença l'entrenament de creativitat al bloc d'extrems."},
-  {id:uid(),title:"Vendre porters (Volkmar + Lesław) per fer caixa",date:"2026-11-24",
-   season:"Temporada actual",done:false,
-   desc:"Els dos porters que entrenaven defensa. Trieu el millor dia per llistar-los."}
- ],
  players:[
   {id:uid(),nom:"Sebas Elitxigerra",edat:"20a",tsi:84770,esp:"Joc aeri",rol:"build",home:true,nota:"Extrem 13 · potencial selecció"},
   {id:uid(),nom:"Bonaventura Askargorta",edat:"22a",tsi:82360,esp:"Potent",rol:"build",home:true,nota:"Extrem 13 · Creativitat 12"},
@@ -502,7 +495,9 @@ async function load(){
   if(hasLS){
     const v=localStorage.getItem(KEY);
     if(v){try{state=JSON.parse(v);return;}catch(e){}}
-    state=seed();await save();return;
+    // v11-13: aparell nou o dades esborrades → seed amb _ts=0 i SENSE pujar-lo,
+    // perquè el pullSync agafi el núvol en comptes de sobreescriure'l amb el seed.
+    state=seed();state._ts=0;await persistLocal();return;
   }
   document.getElementById('warn-store').style.display='block';state=seed();
 }
@@ -512,29 +507,36 @@ async function persistLocal(){
 }
 let _pushTimer=null;
 async function save(){
+  // v11-13: la còpia automàtica és de l'estat ANTERIOR al canvi (abans era el ja modificat)
+  let prev=null;try{prev=hasLS?localStorage.getItem(KEY):null;}catch(e){}
   state._ts=Date.now();
-  await persistLocal();pushSnapshot();
+  await persistLocal();pushSnapshot(prev);
   if(syncEnabled()){clearTimeout(_pushTimer);_pushTimer=setTimeout(pushSync,800);}
 }
-const DEFAULT_SYNC={on:true,url:'https://ehgstsggxrbuccpwajbf.supabase.co',key:'sb_publishable_E2dIaA6P0vajxcJuVpmYZA_JOhEcv3y',code:'ht-u2fsfqdy'};
+// v11-13: la URL i la clau publishable poden ser públiques; el CODI de sync no (fa de contrasenya).
+// El codi es desa només al localStorage de cada aparell, i la taula ht_state només és accessible
+// via les funcions RPC ht_get/ht_put (vegeu chpp/supabase/ht_state_secure.sql).
+const DEFAULT_SYNC={on:true,url:'https://ehgstsggxrbuccpwajbf.supabase.co',key:'sb_publishable_E2dIaA6P0vajxcJuVpmYZA_JOhEcv3y',code:''};
 function syncCfg(){
   let c={};
   try{const raw=localStorage.getItem('ht_sync_cfg');if(raw)c=JSON.parse(raw);}catch(e){}
-  if(!c.url&&!c.key&&!c.code)return {...DEFAULT_SYNC};
-  return c;
+  return {...DEFAULT_SYNC,...Object.fromEntries(Object.entries(c||{}).filter(([k,v])=>v!==''&&v!=null))};
 }
-function syncEnabled(){const c=syncCfg();return !!(c.on&&c.url&&c.key&&c.code);}
-function genCode(){return 'ht-'+Math.random().toString(36).slice(2,10);}
+function syncEnabled(){const c=syncCfg();return !!(c.on&&c.url&&c.key&&c.code&&c.code.length>=12);}
+function genCode(){const a=new Uint8Array(12);crypto.getRandomValues(a);return 'ht-'+Array.from(a,b=>b.toString(36).padStart(2,'0')).join('').slice(0,20);}
 function sbHeaders(c){return {'apikey':c.key,'Authorization':'Bearer '+c.key,'Content-Type':'application/json'};}
-function sbBase(c){return c.url.replace(/\/+$/,'')+'/rest/v1/ht_state';}
+function sbRpc(c,fn){return c.url.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn;}
 async function remoteGet(){const c=syncCfg();
-  const res=await fetch(sbBase(c)+'?id=eq.'+encodeURIComponent(c.code)+'&select=data,updated_at',{headers:sbHeaders(c)});
+  const res=await fetch(sbRpc(c,'ht_get'),{method:'POST',headers:sbHeaders(c),body:JSON.stringify({p_code:c.code})});
   if(!res.ok){let t='';try{t=await res.text();}catch(e){}throw new Error(res.status+' '+t.slice(0,150));}
   const arr=await res.json();return (arr&&arr[0])?arr[0]:null;}
 async function remotePut(st){const c=syncCfg();
-  const res=await fetch(sbBase(c),{method:'POST',headers:{...sbHeaders(c),'Prefer':'resolution=merge-duplicates'},
-    body:JSON.stringify([{id:c.code,data:st,updated_at:new Date().toISOString()}])});
-  if(!res.ok){let t='';try{t=await res.text();}catch(e){}throw new Error(res.status+' '+t.slice(0,150));}}
+  const res=await fetch(sbRpc(c,'ht_put'),{method:'POST',headers:sbHeaders(c),body:JSON.stringify({p_code:c.code,p_data:st})});
+  if(!res.ok){let t='';try{t=await res.text();}catch(e){}throw new Error(res.status+' '+t.slice(0,150));}
+  markSynced(st._ts||0);}
+// Marca de l'última versió que aquest aparell sap que és al núvol (per detectar conflictes)
+function markSynced(ts){try{localStorage.setItem('ht_synced_ts',String(ts||0));}catch(e){}}
+function syncedTs(){try{return +(localStorage.getItem('ht_synced_ts')||0);}catch(e){return 0;}}
 function setSyncStatus(t,kind){const el=document.getElementById('sync-status');if(!el)return;
   el.textContent=t;el.className='sync-status'+(kind?(' '+kind):'');
   clearTimeout(setSyncStatus._t);
@@ -546,23 +548,31 @@ async function pullSync(){if(!syncEnabled())return;setSyncStatus('Sincronitzant�
   try{const r=await remoteGet();
     if(!r||!r.data){await remotePut(state);setSyncStatus('Pujat al núvol ✓','ok');return;}
     const rTs=r.data._ts||0,lTs=state._ts||0;
-    if(rTs>lTs){state=r.data;await persistLocal();render();renderSyncBtn();setSyncStatus('Actualitzat des del núvol ✓','ok');}
+    if(rTs>lTs||!lTs){
+      // Conflicte: aquest aparell tenia canvis sense pujar (lTs > última sync) i el núvol també ha canviat.
+      // Es pren el núvol, però la versió local es guarda com a còpia per poder-la recuperar.
+      const conflict=lTs&&lTs>syncedTs();
+      if(conflict)addSnapshot(JSON.stringify(state),'Conflicte de sync (versió d\'aquest aparell)');
+      state=r.data;markSynced(rTs);await persistLocal();render();renderSyncBtn();
+      if(conflict)setSyncStatus('Conflicte: s\'ha agafat el núvol. La teva versió és a Sincronització → Restaura local','err');
+      else setSyncStatus('Actualitzat des del núvol ✓','ok');}
     else if(lTs>rTs){await remotePut(state);setSyncStatus('Sincronitzat ✓','ok');}
-    else setSyncStatus('Al dia ✓','ok');
+    else{markSynced(lTs);setSyncStatus('Al dia ✓','ok');}
   }catch(e){setSyncStatus('Error '+(e&&e.message||e),'err');}}
 function openSync(){const c=syncCfg();
   openSheet('Sincronització al núvol',[
     {k:'on',lab:'Activar sincronització',type:'select',opts:[['','No'],['1','Sí']]},
     {k:'url',lab:'URL del projecte Supabase'},
     {k:'key',lab:'Clau anon (public)'},
-    {k:'code',lab:'Codi de sync (igual als 2 aparells)'}
+    {k:'code',lab:'Codi de sync secret (mín. 12 caràcters, igual a tots els aparells)'}
   ],{on:c.on?'1':'',url:c.url||'',key:c.key||'',code:c.code||genCode()},async(out)=>{
     const cfg={on:out.on==='1',url:(out.url||'').trim(),key:(out.key||'').trim(),code:(out.code||'').trim()};
     try{localStorage.setItem('ht_sync_cfg',JSON.stringify(cfg));}catch(e){setSyncStatus('Aquest entorn no desa la config (fes-ho a la versió publicada)','err');}
     renderSyncBtn();
-    if(cfg.on&&cfg.url&&cfg.key&&cfg.code)await pullSync();
+    if(cfg.on&&cfg.code&&cfg.code.length<12){setSyncStatus('El codi ha de tenir com a mínim 12 caràcters','err');return;}
+    if(syncEnabled())await pullSync();
   });
-  document.getElementById('sheet-body').insertAdjacentHTML('beforeend','<div class="bk-sec"><div class="bk-h">Còpia de seguretat</div><div class="bk-btns"><button class="mini gc" onclick="exportBackup()">Exporta</button><button class="mini" onclick="importBackup()">Importa</button><button class="mini" onclick="restoreSnapshot()">Restaura local</button></div><div class="bk-note">L\'app fa còpies locals automàtiques. Exporta un fitxer per guardar-les fora.</div></div>');
+  document.getElementById('sheet-body').insertAdjacentHTML('beforeend','<div class="bk-sec"><div class="bk-h">Còpia de seguretat</div><div class="bk-btns"><button class="mini gc" onclick="exportBackup()">Exporta</button><button class="mini" onclick="importBackup()">Importa</button><button class="mini" onclick="restoreSnapshot()">Restaura local</button><button class="mini" onclick="closeSheet();openChppCfg()">⚽ Hattrick</button></div><div class="bk-note">L\'app fa còpies locals automàtiques. Exporta un fitxer per guardar-les fora.</div></div>');
 }
 
 function go(btn){
@@ -571,14 +581,12 @@ function go(btn){
   const t=btn.dataset.tab;
   document.querySelectorAll('.tab').forEach(s=>s.classList.remove('on'));
   document.getElementById('t-'+t).classList.add('on');
-  var _pt=document.getElementById('page-title'); if(_pt)_pt.textContent=btn.dataset.title;
   window.scrollTo(0,0);
 }
 
-function esc(s){return (s||"").replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function badgeClass(e){return e==='En curs'?'b-encurs':e==='Propera'?'b-propera':'b-passada';}
+function esc(s){return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
-function render(){renderSeasons();renderLinia();renderAvisosTab();renderSquad();renderRefs();renderCurves();}
+function render(){renderLinia();renderAvisosTab();renderSquad();renderHtBar();renderRefs();renderCurves();}
 
 function _sat(d){return new Date(d+'T12:00:00');}
 function _add(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
@@ -603,22 +611,6 @@ function seasonLive(s){
   else phase='done';
   return {phase,jornada,offw,start:_fmt(D.start),end:_fmt(D.end),nextStart:_fmt(D.nextStart)};
 }
-function statusLine(s){
-  const L=seasonLive(s);
-  if(L){
-    const head=`T${s.temporada||'?'}${s.divisio?' · '+esc(s.divisio):''}`;
-    if(L.phase==='upcoming')
-      return `<div class="season-status"><b>${head}</b><div class="sub">Comença: ${L.start} · Fi lliga: ${L.end} · Nova temp.: ${L.nextStart}</div></div>`;
-    const pos=L.phase==='live'?`Jornada ${L.jornada}/14`:L.phase==='off'?`Off-season (${L.offw}/2)`:'Temporada acabada';
-    const sub=`Inici: ${L.start} · Fi lliga: ${L.end}`+(s.estat!=='Passada'?` · Nova temp.: ${L.nextStart}`:'');
-    return `<div class="season-status"><b>${head} · ${pos}</b><div class="sub">${sub}</div></div>`;
-  }
-  if(s.temporada||s.divisio){
-    const bits=[s.temporada?'T'+s.temporada:'',s.divisio?esc(s.divisio):'',s.jornada?'Jornada '+s.jornada+'/14':''].filter(Boolean);
-    return `<div class="season-status"><b>${bits.join(' · ')}</b></div>`;
-  }
-  return '';
-}
 function nextSeasonDefaults(){
   const anch=state.seasons.filter(s=>s.dataJornada&&s.jornada).sort((a,b)=>(+a.temporada||0)-(+b.temporada||0));
   if(!anch.length)return {};
@@ -634,59 +626,7 @@ function autofillSeasonChain(){
   }
   return changed;
 }
-function seasonCard(s,arch){
-  return `<div class="card${arch?' arch':''}">
-     <div class="ttl">${esc(s.title)} <span class="badge ${badgeClass(s.estat)}">${esc(s.estat)}</span></div>
-     ${statusLine(s)}
-     <div class="field"><div class="lab">Entrenament</div><div class="val">${esc(s.entrenament)||'—'}</div></div>
-     ${trainPlanHTML(s)}
-     <div class="field"><div class="lab">Competició</div><div class="val">${esc(s.competicio)||'—'}</div></div>
-     <div class="field"><div class="lab">Traspassos i fites</div><div class="val">${esc(s.traspassos)||'—'}</div></div>
-     <div class="row-actions">
-       <button class="mini gc" onclick="openPitch('${s.id}')">⚽ Alineació</button>
-       ${arch?'':`<button class="mini" onclick="archiveSeason('${s.id}')">📥 Arxiva</button>`}
-       <button class="mini" onclick="editSeason('${s.id}')">✎ Edita</button>
-       <button class="mini del" onclick="delItem('seasons','${s.id}')">Elimina</button>
-     </div>
-   </div>`;
-}
-function renderSeasons(){
-  const el=document.getElementById('seasons');
-  if(!el)return;
-  if(!state.seasons.length){el.innerHTML='<div class="empty">Encara no hi ha temporades.</div>';return;}
-  const active=state.seasons.filter(s=>s.estat!=='Passada');
-  const arch=state.seasons.filter(s=>s.estat==='Passada');
-  let html=active.map(s=>seasonCard(s,false)).join('')||'<div class="empty">Cap temporada activa.</div>';
-  if(arch.length){
-    html+=`<button class="arch-toggle" onclick="toggleArchive()"><span>📁 Temporades anteriors (${arch.length})</span><span id="arch-caret">▸</span></button><div id="arch-list" class="arch-list">${arch.map(s=>seasonCard(s,true)).join('')}</div>`;
-  }
-  el.innerHTML=html;
-}
-async function archiveSeason(id){const s=state.seasons.find(x=>x.id===id);if(s){s.estat='Passada';await save();renderSeasons();}}
-function toggleArchive(){const l=document.getElementById('arch-list'),c=document.getElementById('arch-caret');if(!l)return;const open=l.classList.toggle('open');if(c)c.textContent=open?'▾':'▸';}
 
-function renderMiles(){
-  const el=document.getElementById('miles');if(!el)return;
-  const arr=[...state.miles].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
-  if(!arr.length){el.innerHTML='<div class="empty">Cap fita marcada.</div>';return;}
-  el.innerHTML=arr.map(m=>{
-    const[y,mo,d]=(m.date||'2026-01-01').split('-');
-    return `<div class="card mstone ${m.done?'done':''}">
-      <div class="mdate"><div class="d">${d||'--'}</div><div class="m">${MONTHS[(+mo||1)-1]}</div><div class="y">${y||''}</div></div>
-      <div style="flex:1;min-width:0">
-        <div class="ttl">${esc(m.title)}</div>
-        ${m.season?`<div class="meta" style="font-size:11.5px;color:var(--dim);margin-top:3px">${esc(m.season)}</div>`:''}
-        ${m.desc?`<div class="field"><div class="val" style="font-size:13px">${esc(m.desc)}</div></div>`:''}
-        <div class="row-actions">
-          <button class="mini gc" onclick="toGCal('${m.id}')">📆 Google Cal</button>
-          <button class="mini ics" onclick="toICS('${m.id}')">⬇ .ics</button>
-          <button class="mini" onclick="toggleDone('${m.id}')">${m.done?'↺ Reobre':'✓ Fet'}</button>
-          <button class="mini" onclick="editMile('${m.id}')">✎</button>
-          <button class="mini del" onclick="delItem('miles','${m.id}')">✕</button>
-        </div>
-      </div></div>`;
-  }).join('');
-}
 
 const ROLBADGE={build:['b-build','Build'],caixa:['b-caixa','Caixa'],perif:['b-perif','Perifèric']};
 function renderSquad(){
@@ -700,7 +640,7 @@ function renderSquad(){
     html+=grp.map(p=>{
       const sk=[['POR','por'],['DEF','def'],['CRE','cre'],['EXT','ext'],['PAS','pas'],['ANO','ano'],['PA','pa']]
         .map(a=>{const v=p[a[1]];return (v&&v>0)?a[0]+' '+v:null;}).filter(Boolean);
-      const meta=[esc(p.edat||''),p.aniversari?'aniv '+esc(p.aniversari):'',(p.esp&&p.esp!=='—'&&p.esp!=='')?esc(p.esp):''].filter(Boolean).join(' · ');
+      const meta=[esc(p.edat||''),p.aniversari?'aniv '+esc(p.aniversari):'',(p.esp&&p.esp!=='—'&&p.esp!=='')?esc(p.esp):'',p.exClub?'<span style="color:#e0555c">ja no és a l\'equip</span>':(p.htSync?'<span style="color:#86c34a">HT ✓</span>':'')].filter(Boolean).join(' · ');
       return `<div class="pl${p.rol==='caixa'?' money':''}">
         <div style="flex:1;min-width:0">
           <div class="nm${p.rol==='caixa'?' money':''}">${p.home?'<span class="heart">♥</span>':''}${p.rol==='caixa'?'<span class="coin sm">$</span>':''}${esc(p.nom)}</div>
@@ -751,40 +691,25 @@ function nextDay(dstr){const dt=new Date(dstr+'T00:00:00');dt.setDate(dt.getDate
   return dt.getFullYear()+String(dt.getMonth()+1).padStart(2,'0')+String(dt.getDate()).padStart(2,'0');}
 function icsEsc(s){return (s||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');}
 
-function toGCal(id){
-  const m=state.miles.find(x=>x.id===id);if(!m)return;
-  const url='https://calendar.google.com/calendar/render?action=TEMPLATE'
-    +'&text='+encodeURIComponent(m.title)
-    +'&dates='+ymd(m.date)+'/'+nextDay(m.date)
-    +'&details='+encodeURIComponent((m.desc||'')+(m.season?'\n['+m.season+']':''));
-  window.open(url,'_blank');
-}
-function toICS(id){
-  const m=state.miles.find(x=>x.id===id);if(!m)return;
-  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//HT Roadmap//CA','CALSCALE:GREGORIAN',
-    'BEGIN:VEVENT','UID:'+id+'@ht-roadmap','DTSTAMP:'+ymd(new Date().toISOString().slice(0,10))+'T000000Z',
-    'DTSTART;VALUE=DATE:'+ymd(m.date),'DTEND;VALUE=DATE:'+nextDay(m.date),
-    'SUMMARY:'+icsEsc(m.title),'DESCRIPTION:'+icsEsc((m.desc||'')+(m.season?' ['+m.season+']':'')),
-    'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(m.title),'END:VALARM',
-    'END:VEVENT','END:VCALENDAR'].join('\r\n');
-  const blob=new Blob([ics],{type:'text/calendar'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download=(m.title.slice(0,24).replace(/[^\w]+/g,'_')||'fita')+'.ics';
-  document.body.appendChild(a);a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
-}
 
-async function toggleDone(id){const m=state.miles.find(x=>x.id===id);if(m){m.done=!m.done;await save();renderMiles();}}
-function confirmSheet(msg,onYes){
+function confirmSheet(msg,onYes,label){
   document.getElementById('sheet-title').textContent='Confirma';
   document.getElementById('sheet-body').innerHTML='<p style="font-size:14px;line-height:1.5;color:var(--ink)">'+esc(msg)+'</p>';
-  var sv=document.querySelector('.sheet-actions .save'); if(sv){sv.style.display='';sv.textContent='Elimina';}
+  var sv=document.querySelector('.sheet-actions .save'); if(sv){sv.style.display='';sv.textContent=label||'Elimina';}
   sheetSave=async()=>{await onYes();};
   document.getElementById('ov').classList.add('on');
 }
+// v11-13: en esborrar un jugador, treure'l de totes les alineacions (temporades i fases)
+// i convertir les seves vendes en text lliure amb el nom, perquè no quedin «?».
+function deletePlayerRefs(pid){
+  const pl=state.players.find(p=>p.id===pid);const nm=pl?pl.nom:'';
+  [...(state.seasons||[]),...(state.timeline||[])].forEach(o=>{if(!o||!o.lineups)return;
+    ['lliga','copa'].forEach(m=>{const sl=o.lineups[m]&&o.lineups[m].slots;if(!sl)return;
+      Object.keys(sl).forEach(k=>{if(sl[k]&&sl[k].playerId===pid)delete sl[k];});});});
+  (state.timeline||[]).forEach(x=>{if(x.kind==='sale'&&x.playerId===pid){x.playerId='';if(!x.title)x.title=nm;}});
+}
 function delItem(coll,id){
-  confirmSheet('Segur que ho vols eliminar?',async()=>{state[coll]=state[coll].filter(x=>x.id!==id);await save();render();});
+  confirmSheet('Segur que ho vols eliminar?',async()=>{if(coll==='players')deletePlayerRefs(id);state[coll]=state[coll].filter(x=>x.id!==id);await save();render();});
 }
 
 function skillOpts(mn,mx){mn=mn==null?0:mn;mx=mx==null?20:mx;const a=[['','—']];for(let i=mn;i<=mx;i++)a.push([String(i),i+' · '+(LVLNAME[i]||'')]);return a;}
@@ -875,18 +800,6 @@ function editSeason(id){
   ],o,async(out)=>{
     if(!id)state.seasons.push(out);else Object.assign(state.seasons.find(x=>x.id===id),out);
     await save();renderLinia();
-  });
-}
-function editMile(id){
-  const o=id?state.miles.find(x=>x.id===id):{id:uid(),title:'',date:'2026-11-24',season:'',desc:'',done:false};
-  openSheet(id?'Edita fita':'Nova fita',[
-    {k:'title',lab:'Títol'},
-    {k:'date',lab:'Data',type:'date'},
-    {k:'season',lab:'Temporada (opcional)'},
-    {k:'desc',lab:'Descripció',type:'textarea'}
-  ],o,async(out)=>{
-    if(!id)state.miles.push(out);else Object.assign(state.miles.find(x=>x.id===id),out);
-    await save();renderMiles();
   });
 }
 const GREEK=['Alpha','Beta','Gamma','Delta','Epsilon','Zeta','Eta','Theta','Iota','Kappa','Lambda','Mu'];
@@ -1009,7 +922,7 @@ function openPitch(id){pitKind='season';pitCurrent=id;pitMatch='lliga';pitSwap=f
   document.getElementById('pit-title').textContent='Alineació · '+(s.title||'Temporada');
   document.getElementById('pit-sub').textContent=(s.entrenament?('Entrenament: '+s.entrenament):`Sense entrenament definit.`)+(seasonTrainCode(s)?(' · Pinta: '+TRAIN_LABEL[seasonTrainCode(s)]):'');
   renderControls();document.getElementById('pit-forms').innerHTML='';renderPitch();document.getElementById('pitchov').classList.add('on');}
-function closePitch(){document.getElementById('pitchov').classList.remove('on');pitCurrent=null;renderSeasons();renderLinia();}
+function closePitch(){document.getElementById('pitchov').classList.remove('on');pitCurrent=null;renderLinia();}
 function openPhasePitch(id){pitKind='phase';pitCurrent=id;pitMatch='lliga';pitSwap=false;pitSwapSel=null;const ph=(state.timeline||[]).find(x=>x.id===id);if(!ph)return;ensureLineups(ph);
   document.getElementById('pit-title').textContent='Alineació · '+(TRAIN_LABEL[ph.trainType]||'Fase');
   document.getElementById('pit-sub').textContent=(ph.setmanes?ph.setmanes+' setmanes':'')+(ph.trainType?' · Pinta: '+TRAIN_LABEL[ph.trainType]:'');
@@ -1043,14 +956,14 @@ function renderPitch(){const s=curOwner();const lu=ensureLineups(s)[pitMatch];co
   renderPitSummary();}
 function renderPitSummary(){const s=curOwner();const tp=trainingPlan(s);
   const names=arr=>arr.map(e=>(e.home?'♥ ':'')+esc(e.name)+(e.caixa?' $':'')).join(', ');
-  const rowN=(c,l,arr)=>arr.length?`<div class="sm-row ${c}"><b>${l}:</b> ${names(arr)}</div>`:'';
+  const rowN=(c,l,arr)=>(arr=arr.filter(e=>!e.sign)).length?`<div class="sm-row ${c}"><b>${l}:</b> ${names(arr)}</div>`:'';
   const rowS=(c,l,arr)=>arr.length?`<div class="sm-row ${c}"><b>${l}:</b> ${arr.map(esc).join(', ')}</div>`:'';
   const html=rowN('sm-100','Entrenen 100%',tp.full)+rowN('sm-50','Entrenen 50%',tp.half)+rowS('sm-sign','A fitxar',tp.sign.map(x=>x.label));
   document.getElementById('pit-summary').innerHTML=html||`<div class="sm-row" style="color:var(--dim)">Col·loca l'onze de Lliga i de Copa. El color de cada posició es pinta sol segons l'entrenament de la temporada.</div>`;}
 function trainingPlan(s){const lus=ensureLineups(s);const tt=seasonTrainCode(s);const full=new Map(),half=new Map(),sign=[];
   ['lliga','copa'].forEach(k=>{const lu=lus[k];const slots=BOARD;
     slots.forEach(a=>{const sid=a[0],role=a[1];const d=lu.slots[sid];if(!d)return;const pct=slotPct(role,tt);
-      if(d.toSign){const e={sign:true,name:d.label||role};if(pct===100)full.set('s_'+k+'_'+sid,e);else if(pct===50)half.set('s_'+k+'_'+sid,e);return;}
+      if(d.toSign){const e={sign:true,name:d.label||role};sign.push({label:(d.label||role)+(k==='copa'?' (copa)':'')});if(pct===100)full.set('s_'+k+'_'+sid,e);else if(pct===50)half.set('s_'+k+'_'+sid,e);return;}
       const pl=state.players.find(p=>p.id===d.playerId);if(!pl)return;
       const entry={id:pl.id,name:pl.nom,caixa:pl.rol==='caixa',home:!!pl.home,planned:!!pl.planned};
       if(pct===100)full.set(pl.id,entry);else if(pct===50)half.set(pl.id,entry);});});
@@ -1181,36 +1094,7 @@ function itemTitle(x){
   return (x.text||'Nota').slice(0,40);
 }
 function bellHTML(x){return (+x.alert>0)?`<span class="bellchip">🔔 ${alertLabel(x.alert)}</span>`:'';}
-function tlActions(x){return `<div class="tl-actions"><button class="mini" onclick="editTimeline('${x.id}')">✎ Edita</button><button class="mini del" onclick="delTimeline('${x.id}')">Elimina</button></div>`;}
 
-function itemHTML(x){
-  if(x.kind==='train'){
-    const col={def:'#86c34a',pm:'#46b4cf',wing:'#ab7ecb',pass:'#46b4cf',sco:'#e0555c',gk:'#e4ab3d',setp:'#86c34a'}[x.trainType]||'#86c34a';
-    const end=x.date?_fmt(_add(_sat(x.date),(+x.setmanes||0)*7)):'';
-    return `<div class="tl-item" style="border-left-color:${col}"><div class="tl-h"><span class="n"><span class="cone"><i></i></span> ${TRAIN_LABEL[x.trainType]||'Entrenament'}</span><span class="d">${x.setmanes||'?'} setm${x.date?' · '+tlDate(x.date)+'→'+end:''}</span></div>
-      ${trainPlanHTML(x)}
-      <div class="tl-actions"><button class="mini gc" onclick="openPhasePitch('${x.id}')">⚽ Alineació</button><button class="mini" onclick="editTimeline('${x.id}')">✎</button><button class="mini del" onclick="delTimeline('${x.id}')">✕</button><button class="mini" onclick="copyElement('${x.id}')" title="Copia l'element">⧉</button> ${bellHTML(x)}</div></div>`;
-  }
-  if(x.kind==='sale'){
-    return `<div class="tl-item" style="border-left-color:#f6cf5c"><div class="tl-h"><span class="n">💰 ${x.playerId?playerLabel(x.playerId):esc(x.title||'Venda')}</span><span class="d">${jornDateHTML(x.date,seasonId)}</span></div>
-      <div class="tl-body"><div class="tl-lab">Forquilla de venda</div><span class="tl-range">${fmtEur(x.priceMin)} – ${fmtEur(x.priceMax)}</span></div>
-      <div class="tl-actions">${tlActions(x).replace('<div class="tl-actions">','').replace('</div>','')} ${bellHTML(x)}</div></div>`;
-  }
-  if(x.kind==='buy'){
-    const reqs=(x.reqsText||'').split('\n').map(s=>s.trim()).filter(Boolean);
-    return `<div class="tl-item" style="border-left-color:#86c34a"><div class="tl-h"><span class="n">➕ Fitxar <span class="tl-poschip">${esc(x.pos||'?')}</span></span><span class="d">${jornDateHTML(x.date,seasonId)}</span></div>
-      <div class="tl-body">
-        ${reqs.length?`<div class="tl-lab">Ha de complir</div><div class="tl-reqs">${reqs.map(r=>`<span class="tl-req">${esc(r)}</span>`).join('')}</div>`:''}
-        ${x.entrenarem?`<div class="tl-lab">Hi entrenarem</div><span class="tl-train">${esc(x.entrenarem)}</span>`:''}
-        ${x.motiu?`<div class="tl-lab">Per a què</div><div style="font-size:12.5px">${esc(x.motiu)}</div>`:''}
-        ${x.budgetMax?`<div class="tl-budget"><span class="l">Màxim a gastar</span><span class="v">${fmtEur(x.budgetMax)}</span></div>`:''}
-      </div>
-      <div class="tl-actions">${tlActions(x).replace('<div class="tl-actions">','').replace('</div>','')} ${bellHTML(x)}</div></div>`;
-  }
-  return `<div class="tl-item" style="border-left-color:#7d94a0"><div class="tl-h"><span class="n">📝 Nota</span><span class="d">${jornDateHTML(x.date,seasonId)}</span></div>
-    <div class="tl-body" style="font-size:12.5px">${esc(x.text||'')}</div>
-    <div class="tl-actions">${tlActions(x).replace('<div class="tl-actions">','').replace('</div>','')} ${bellHTML(x)}</div></div>`;
-}
 
 function avisosHTML(){
   const now=new Date();now.setHours(0,0,0,0);
@@ -1369,7 +1253,15 @@ function tlSave(id,obj){if(!state.timeline)state.timeline=[];if(id){Object.assig
 function editTimeline(id){const x=(state.timeline||[]).find(i=>i.id===id);if(!x)return;
   if(x.kind==='train')editTrain(id);else if(x.kind==='sale')editSale(id);else if(x.kind==='buy')editBuy(id);else editNote(id);}
 function delTimeline(id){confirmSheet('Eliminar aquest element?',async()=>{state.timeline=(state.timeline||[]).filter(x=>x.id!==id);await save();renderLinia();});}
-function delSeasonTL(id){confirmSheet('Eliminar aquesta temporada de la línia?',async()=>{state.seasons=state.seasons.filter(s=>s.id!==id);await save();renderLinia();});}
+function delSeasonTL(id){
+  // v11-13: els elements de la temporada s'esborren amb ella (abans passaven a la temporada del costat)
+  const seasons=ordSeasons();const si=seasons.findIndex(s=>s.id===id);
+  const mine=si<0?[]:(state.timeline||[]).filter(x=>itemSeaIdx(x,seasons)===si);
+  const ids=new Set(mine.map(x=>x.id));
+  confirmSheet('Eliminar aquesta temporada'+(mine.length?' i els seus '+mine.length+' element'+(mine.length!==1?'s':''):'')+'?',async()=>{
+    state.seasons=state.seasons.filter(s=>s.id!==id);
+    state.timeline=(state.timeline||[]).filter(x=>!ids.has(x.id)&&!(x.srcPhase&&ids.has(x.srcPhase)));
+    await save();renderLinia();});}
 function defineSeason(temp,dateISO){const s={id:uid(),title:'Temporada '+temp,estat:'Propera',temporada:temp,divisio:'',jornada:1,dataJornada:dateISO,competicio:''};state.seasons.push(s);save();editSeason(s.id);}
 function defineNextSeason(){const anch=state.seasons.filter(s=>s.dataJornada&&s.jornada&&s.temporada).sort((a,b)=>(+a.temporada)-(+b.temporada));if(anch.length){const last=anch[anch.length-1];const D=seasonDates(last);defineSeason((+last.temporada)+1,_iso(D.nextStart));}else{editSeason();}}
 
@@ -1465,16 +1357,23 @@ function parseAgeYD(e){e=''+(e||'');const my=e.match(/(\d+)\s*(?:a|any)/i);const
 function ageAtISO(edat,iso){const{Y,D}=parseAgeYD(edat);const today=new Date();today.setHours(12,0,0,0);const days=Math.max(0,Math.round((new Date(iso+'T12:00:00')-today)/864e5));const t=Y*112+D+days;return Math.floor(t/112)+'a '+(t%112)+'d';}
 function playerRateInPhase(pl,ph){let rate=0;if(!ph.lineups)return 0;['lliga','copa'].forEach(m=>{const lu=ph.lineups[m];if(!lu||!lu.slots)return;Object.entries(lu.slots).forEach(([sid,d])=>{if(d&&d.playerId===pl.id){const a=BOARD.find(x=>x[0]===sid);const pct=a?slotPct(a[1],ph.trainType):0;if(pct>rate)rate=pct;}});});return rate;}
 function projectPlayer(pl,fromISO,toISO){
+  // v11-13: les habilitats del jugador són les d'AVUI (reals si venen de Hattrick).
+  // Només es compten les setmanes d'entrenament a partir d'avui (o de fromISO), mai les ja passades.
   const sk={};SKILL_ORDER.forEach(k=>{sk[k]={lvl:+(pl[k]||0),prog:0};});
-  const preW=fromISO?Math.max(0,(new Date(fromISO+'T12:00:00')-new Date())/6048e5):0;
-  const startAge=parseAge(pl.edat)+preW/16;
-  const phases=(state.timeline||[]).filter(x=>x.kind==='train'&&x.trainType&&x.setmanes&&(!fromISO||!x.date||x.date>=fromISO)&&(!toISO||!x.date||x.date<toISO)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  const today=new Date();today.setHours(12,0,0,0);
+  const lo=fromISO?new Date(Math.max(+today,+new Date(fromISO+'T12:00:00'))):today;
+  const hi=toISO?new Date(toISO+'T12:00:00'):null;
+  const age0=parseAge(pl.edat);
+  const startAge=age0+Math.max(0,(lo-today)/6048e5)/16;
+  const phases=(state.timeline||[]).filter(x=>x.kind==='train'&&x.trainType&&x.setmanes&&x.date).sort((a,b)=>a.date.localeCompare(b.date));
   let weeks=0;
   phases.forEach(ph=>{
-    const wks=+ph.setmanes||0;const key=TRAIN_SKILL[ph.trainType];const rate=playerRateInPhase(pl,ph);
+    const wks=+ph.setmanes||0;const key=TRAIN_SKILL[ph.trainType];const rate=playerRateInPhase(pl,ph);const ps=_sat(ph.date);
     for(let w=0;w<wks;w++){
+      const dw=_add(ps,w*7);
+      if(dw<lo||(hi&&dw>=hi))continue;
       if(key&&rate>0&&sk[key]){
-        const ageNow=startAge+weeks/16;const af=ageMult(ageNow);const rf=rate===50?2:1;
+        const ageNow=age0+((dw-today)/6048e5)/16;const af=ageMult(ageNow);const rf=rate===50?2:1;
         const bw=baseWeeks(sk[key].lvl)*(SKILL_MULT[key]||1)*af*rf*coachMult();
         sk[key].prog+=1/bw;
         while(sk[key].prog>=1&&sk[key].lvl<20){sk[key].lvl++;sk[key].prog-=1;}
@@ -1523,7 +1422,7 @@ function openStats(id,seasonId,mode,sid,role){
     ${(mode==='plan'&&!trained)?'<div class="pj-warn">No entrena en aquesta temporada; posa\'l a l\'alineació d\'una fase per veure el que puja.</div>':''}
     <div class="tl-actions" style="margin-top:12px"><button class="mini" onclick="${pl.planned?`editPlanned('${id}')`:`editPlayer('${id}')`}">✎ Edita jugador</button>${sid?`<button class="mini gc" onclick="openSlot('${sid}','${role}')">Canviar posició</button><button class="mini del" onclick="removeFromLineup('${sid}')">✕ Treu de l'onze</button>`:''}</div>
     <div class="pj-wage">Sou aprox: <b>${fmtEur(approxWage(wageObj))}</b> / setmana ${pl.estranger?'· estranger':'· nacional'}${mode==='plan'?' · projectat':' · actual'}</div>
-    <div class="pj-disc">${mode==='plan'?`Estimació (nivell + edat). El verd assumeix fet l'entrenament de les temporades anteriors.`:'Estadístiques actuals (avui).'}</div>`;
+    <div class="pj-disc">${mode==='plan'?`Estimació des d'avui (nivell${pl.htSync?' real de Hattrick':''} + edat); només compta les setmanes d'entrenament que queden. El verd assumeix fet l'entrenament previst fins a l'inici de la temporada.`:(pl.htSync?'Dades reals de Hattrick · '+esc(new Date(pl.htSync).toLocaleString('ca')):'Estadístiques actuals (introduïdes a mà).')}</div>`;
   sheetSave=null;
   var sv=document.querySelector('.sheet-actions .save');if(sv)sv.style.display='none';
   document.getElementById('ov').classList.add('on');
@@ -1544,12 +1443,116 @@ function renderCurves(){
       <div class="curve-note">Setmanes per pujar cada nivell (jugador jove, coaching màxim). Com més amunt, més lent d'entrenar. Calibrat amb les teves dades reals: Extrem i Porteria ràpides, Creativitat mitjana, Defensa la més lenta.</div></div>`;
 }
 
+/* ===== v11-13 · Connexió amb Hattrick (CHPP) via Supabase Edge Function ===== */
+// La config (URL de la funció + clau de l'app) es desa NOMÉS a localStorage, mai al codi ni a ht_state.
+function chppCfg(){let c={};try{c=JSON.parse(localStorage.getItem('ht_chpp_cfg')||'{}')||{};}catch(e){}
+  if(!c.fn){const s=syncCfg();if(s.url)c.fn=s.url.replace(/\/+$/,'')+'/functions/v1/ht-chpp';}return c;}
+function chppReady(){const c=chppCfg();return !!(c.fn&&c.key);}
+async function chppCall(route){const c=chppCfg();
+  const res=await fetch(c.fn.replace(/\/+$/,'')+'/'+route,{method:'POST',headers:{'x-ht-key':c.key,'Content-Type':'application/json'},body:'{}'});
+  let j=null;try{j=await res.json();}catch(e){}
+  if(!res.ok)throw new Error((j&&j.error)||('HTTP '+res.status));return j;}
+function openChppCfg(){const c=chppCfg();
+  openSheet('Hattrick (CHPP)',[
+    {k:'fn',lab:'URL de la funció (…/functions/v1/ht-chpp)'},
+    {k:'key',lab:'Clau de l\'app (HT_APP_SECRET)'}
+  ],{fn:c.fn||'',key:c.key||''},async(o)=>{
+    try{localStorage.setItem('ht_chpp_cfg',JSON.stringify({fn:(o.fn||'').trim(),key:(o.key||'').trim()}));}catch(e){}
+    renderHtBar();if(chppReady())chppStatus();});
+  document.getElementById('sheet-body').insertAdjacentHTML('beforeend','<div class="bk-sec"><div class="bk-h">Compte de Hattrick</div><div class="bk-btns"><button class="mini gc" onclick="closeSheet();chppConnect()">Connecta</button><button class="mini" onclick="closeSheet();chppDisconnect()">Desconnecta</button></div><div class="bk-note">Desa primer la URL i la clau. «Connecta» obre Hattrick per autoritzar l\'app (només lectura).</div></div>');}
+let chppConnected=null;
+async function chppStatus(){if(!chppReady())return;try{const j=await chppCall('status');chppConnected=!!j.connected;}catch(e){chppConnected=null;setSyncStatus('Hattrick: '+e.message,'err');}renderHtBar();}
+async function chppConnect(){if(!chppReady()){openChppCfg();return;}
+  try{setSyncStatus('Obrint Hattrick…');const j=await chppCall('start');location.href=j.url;}catch(e){setSyncStatus('Hattrick: '+e.message,'err');}}
+async function chppDisconnect(){if(!chppReady())return;try{await chppCall('disconnect');chppConnected=false;renderHtBar();setSyncStatus('Hattrick desconnectat','ok');}catch(e){setSyncStatus('Hattrick: '+e.message,'err');}}
+async function chppSync(){if(!chppReady()){openChppCfg();return;}
+  setSyncStatus('Llegint Hattrick…');
+  try{const d=await chppCall('sync');chppConnected=true;const rep=applyChpp(d);await save();render();showChppReport(rep);}
+  catch(e){setSyncStatus('Hattrick: '+e.message,'err');if(/No connectat/.test(e.message)){chppConnected=false;renderHtBar();}}}
+const CHPP_SK=['por','def','cre','ext','pas','ano','pa'];
+function normName(s){return (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/"[^"]*"/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+function applyChpp(d){
+  const now=Date.now(),day=new Date().toISOString().slice(0,10);const rep={upd:[],added:[],gone:[],ups:[]};
+  const seen=new Set();
+  (d.players||[]).forEach(h=>{
+    let p=state.players.find(x=>!x.planned&&String(x.htid||'')===h.htid);
+    if(!p)p=state.players.find(x=>!x.planned&&!x.htid&&normName(x.nom)&&normName(x.nom)===normName(h.nom));
+    if(!p){// mateix primer nom i mateix cognom final (p.ex. «Matías G. Romero» = «Matías Gabriel Romero»), només si és únic
+      const t=normName(h.nom).split(' '),f0=t[0],l0=t[t.length-1];
+      const c=state.players.filter(x=>{if(x.planned||x.htid)return false;const u=normName(x.nom).split(' ');return u[0]===f0&&u[u.length-1]===l0;});
+      if(c.length===1)p=c[0];}
+    const isNew=!p;
+    if(isNew){p={id:uid(),nom:h.nom,rol:'perif',nota:''};state.players.push(p);rep.added.push(h.nom);}
+    seen.add(p.id);
+    const before={};CHPP_SK.forEach(k=>{before[k]=+(p[k]||0);});
+    p.htid=h.htid;p.nom=h.nom||p.nom;
+    if(h.age!=null)p.edat=h.age+'a '+(h.ageDays||0)+'d';
+    if(h.tsi!=null)p.tsi=h.tsi;
+    if(h.sou!=null)p.sou=h.sou;
+    if(h.forma!=null)p.forma=String(h.forma);
+    if(h.resist!=null)p.resist=String(h.resist);
+    p.esp=h.esp||'';p.estranger=h.abroad?'1':'';
+    if(h.home)p.home='1';
+    p.htExtra={exp:h.exp,lid:h.lid,fid:h.fid,lesio:h.lesio,venda:h.venda};
+    const changes=[];const first=!p.htSync;if(first&&!isNew)rep.linked=(rep.linked||0)+1;
+    CHPP_SK.forEach(k=>{if(h[k]==null)return;const nv=+h[k];if(!isNew&&!first&&nv!==before[k]){changes.push(SKILL_LAB[k]+' '+before[k]+'→'+nv);if(nv>before[k])rep.ups.push({nom:p.nom,k,from:before[k],to:nv});}p[k]=String(nv);});
+    // Historial (1 entrada per dia) → servirà per calibrar SKILL_MULT amb pujades reals
+    const snap={d:day,sk:{}};CHPP_SK.forEach(k=>{snap.sk[k]=+(p[k]||0);});
+    p.htHist=(p.htHist||[]).filter(e=>e.d!==day);p.htHist.push(snap);if(p.htHist.length>120)p.htHist=p.htHist.slice(-120);
+    p.htSync=now;delete p.exClub;
+    if(changes.length)rep.upd.push(p.nom+': '+changes.join(', '));
+  });
+  state.players.forEach(p=>{if(!p.planned&&p.htid&&!seen.has(p.id)&&!p.exClub){p.exClub=true;rep.gone.push(p.nom);}});
+  state.chpp={last:now,team:d.team||null,training:d.training||null};
+  return rep;}
+function showChppReport(rep){
+  const li=a=>a.map(x=>'<div class="sm-row">'+esc(x)+'</div>').join('');
+  const tr=state.chpp&&state.chpp.training;
+  let h='';
+  if(tr)h+=`<div class="psub">Entrenament a Hattrick: <b>${tr.trainType?TRAIN_LABEL[tr.trainType]:('tipus '+(tr.type??'?'))}</b>${tr.level!=null?' · intensitat '+tr.level+'%':''}${tr.stamina!=null?' · resistència '+tr.stamina+'%':''}</div>`;
+  if(rep.linked)h+=`<div class="sm-row">Primera lectura: ${rep.linked} jugador${rep.linked!==1?'s':''} enllaçat${rep.linked!==1?'s':''} amb Hattrick (habilitats reals carregades).</div>`;
+  if(rep.ups.length)h+='<div class="pk-h avail">⬆ Pujades de nivell</div>'+li(rep.ups.map(u=>u.nom+' · '+SKILL_LAB[u.k]+' '+u.from+'→'+u.to));
+  h+=rep.upd.length?'<div class="pk-h avail">Canvis d\'habilitat</div>'+li(rep.upd):'<div class="sm-row" style="color:var(--dim)">Cap canvi d\'habilitat des de l\'última lectura.</div>';
+  if(rep.added.length)h+='<div class="pk-h">Jugadors nous (rol Perifèric, revisa\'l)</div>'+li(rep.added);
+  if(rep.gone.length)h+='<div class="pk-h aligned">Ja no són a l\'equip (no s\'esborren)</div>'+li(rep.gone);
+  document.getElementById('sheet-title').textContent='Actualitzat des de Hattrick';
+  document.getElementById('sheet-body').innerHTML=h;
+  sheetSave=null;var sv=document.querySelector('.sheet-actions .save');if(sv)sv.style.display='none';
+  document.getElementById('ov').classList.add('on');
+  setSyncStatus('Hattrick ✓','ok');}
+function renderHtBar(){const el=document.getElementById('ht-bar');if(!el)return;
+  const last=state&&state.chpp&&state.chpp.last;
+  const st=!chppReady()?'No configurat':(chppConnected===false?'No connectat':(last?'Última lectura: '+new Date(last).toLocaleString('ca',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Connectat · encara sense lectura'));
+  const main=(!chppReady())?`<button class="mini gc" onclick="openChppCfg()">Configura</button>`:(chppConnected===false?`<button class="mini gc" onclick="chppConnect()">Connecta</button>`:`<button class="mini gc" onclick="chppSync()">↻ Actualitza</button>`);
+  el.innerHTML=`<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:12px"><div style="flex:1;min-width:0"><div class="ttl" style="font-size:14px">⚽ Hattrick</div><div class="meta" style="font-size:11.5px;color:var(--dim)">${esc(st)}</div></div>${main}<button class="mini" onclick="openChppCfg()" title="Configuració">⚙</button></div>`;}
+function chppReturn(){const q=new URLSearchParams(location.search);const r=q.get('chpp');if(!r)return;
+  q.delete('chpp');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
+  if(r==='ok'){chppConnected=true;setSyncStatus('Hattrick connectat ✓','ok');chppSync();}
+  else setSyncStatus(r==='cancel'?'Connexió amb Hattrick cancel·lada':'Error connectant amb Hattrick','err');}
+
 function hardRefresh(){var b=location.pathname.split('?')[0];location.href=b+'?v='+Date.now();}
 function exportBackup(){try{const data=JSON.stringify(state);const b=new Blob([data],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ht-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);setSyncStatus('Còpia exportada ✓','ok');}catch(e){setSyncStatus('Error exportant','err');}}
-function importBackup(){const inp=document.createElement('input');inp.type='file';inp.accept='application/json,.json';inp.onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let obj;try{obj=JSON.parse(r.result);}catch(err){setSyncStatus('Fitxer no vàlid','err');return;}if(!obj||!obj.seasons&&!obj.players){setSyncStatus('El fitxer no sembla una còpia','err');return;}confirmSheet('Substituir TOTES les dades per la còpia importada?',async()=>{state=obj;state.timeline=state.timeline||[];await save();render();setSyncStatus('Còpia importada ✓','ok');});};r.readAsText(f);};inp.click();}
-function pushSnapshot(){try{const now=Date.now();const last=+(localStorage.getItem('ht_snap_t')||0);if(now-last<5*60000)return;localStorage.setItem('ht_snap_t',''+now);let arr=[];try{arr=JSON.parse(localStorage.getItem('ht_snapshots')||'[]');}catch(e){}arr.push({t:now,data:JSON.stringify(state)});if(arr.length>4)arr=arr.slice(-4);localStorage.setItem('ht_snapshots',JSON.stringify(arr));}catch(e){}}
-function restoreSnapshot(){let arr=[];try{arr=JSON.parse(localStorage.getItem('ht_snapshots')||'[]');}catch(e){}if(!arr.length){setSyncStatus('Encara no hi ha còpies locals','err');return;}const last=arr[arr.length-1];confirmSheet("Restaurar la còpia local del "+new Date(last.t).toLocaleString('ca')+'?',async()=>{try{state=JSON.parse(last.data);state.timeline=state.timeline||[];await save();render();setSyncStatus('Còpia local restaurada ✓','ok');}catch(e){setSyncStatus('Error restaurant','err');}});}
-(async()=>{await load();state.timeline=state.timeline||[];if(!state.coach||state.coach.a1===undefined)state.coach={trainer:5,a1:5,a2:5};if(autofillSeasonChain())await save();render();renderSyncBtn();if(syncEnabled())pullSync();})();
+function importBackup(){const inp=document.createElement('input');inp.type='file';inp.accept='application/json,.json';inp.onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let obj;try{obj=JSON.parse(r.result);}catch(err){setSyncStatus('Fitxer no vàlid','err');return;}if(!obj||!obj.seasons&&!obj.players){setSyncStatus('El fitxer no sembla una còpia','err');return;}confirmSheet('Substituir TOTES les dades per la còpia importada?',async()=>{addSnapshot(JSON.stringify(state),'Abans d\'importar');state=obj;state.timeline=state.timeline||[];await save();render();setSyncStatus('Còpia importada ✓','ok');},'Importa');};r.readAsText(f);};inp.click();}
+const SNAP_MAX=6;
+function getSnapshots(){try{return JSON.parse(localStorage.getItem('ht_snapshots')||'[]')||[];}catch(e){return [];}}
+function addSnapshot(data,why){if(!data)return;try{let arr=getSnapshots();arr.push({t:Date.now(),data,why:why||''});
+  // si no hi cap, es descarten les més antigues
+  while(arr.length>SNAP_MAX)arr.shift();
+  for(;;){try{localStorage.setItem('ht_snapshots',JSON.stringify(arr));break;}catch(e){if(arr.length<=1)break;arr.shift();}}}catch(e){}}
+function pushSnapshot(prev){try{if(!prev)return;const now=Date.now();const last=+(localStorage.getItem('ht_snap_t')||0);if(now-last<5*60000)return;localStorage.setItem('ht_snap_t',''+now);addSnapshot(prev,'');}catch(e){}}
+function snapSummary(s){try{const o=JSON.parse(s.data);return (o.players||[]).filter(p=>!p.planned).length+' jugadors · '+(o.timeline||[]).length+' elements';}catch(e){return 'còpia malmesa';}}
+function restoreSnapshot(){const arr=getSnapshots();if(!arr.length){setSyncStatus('Encara no hi ha còpies locals','err');return;}
+  const rows=arr.map((s,i)=>({s,i})).reverse().map(({s,i})=>`<button class="pk-row avail" onclick="restoreSnapshotAt(${i})"><span class="pk-nm">${esc(new Date(s.t).toLocaleString('ca'))}</span><span class="pk-meta">${esc(snapSummary(s))}${s.why?' · '+esc(s.why):''}</span></button>`).join('');
+  document.getElementById('sheet-title').textContent='Restaura una còpia local';
+  document.getElementById('sheet-body').innerHTML=`<div class="psub">Còpies automàtiques d'abans dels canvis (com a màxim una cada 5 min). Toca'n una per restaurar-la; l'estat actual es desa abans com a còpia.</div>${rows}`;
+  sheetSave=null;var sv=document.querySelector('.sheet-actions .save');if(sv)sv.style.display='none';
+  document.getElementById('ov').classList.add('on');}
+function restoreSnapshotAt(i){const s=getSnapshots()[i];if(!s)return;
+  confirmSheet('Restaurar la còpia del '+new Date(s.t).toLocaleString('ca')+' ('+snapSummary(s)+')?',async()=>{
+    try{const o=JSON.parse(s.data);addSnapshot(JSON.stringify(state),'Abans de restaurar');state=o;state.timeline=state.timeline||[];await save();render();setSyncStatus('Còpia local restaurada ✓','ok');}
+    catch(e){setSyncStatus('Error restaurant','err');}},'Restaura');}
+(async()=>{await load();state.timeline=state.timeline||[];if(!state.coach||state.coach.a1===undefined)state.coach={trainer:5,a1:5,a2:5};if(autofillSeasonChain())await save();render();renderSyncBtn();if(syncEnabled())await pullSync();
+  if(new URLSearchParams(location.search).get('chpp'))chppReturn();else chppStatus();})();
 window.addEventListener('focus',()=>{if(syncEnabled())pullSync();});
 </script>
 
