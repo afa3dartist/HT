@@ -1110,7 +1110,7 @@ function avisosHTML(){
       <div class="avbtns"><button class="mini gc" onclick="calGCal('${esc(desc).replace(/'/g,"")}','${x.date}','')">📆</button><button class="mini ics" onclick="calICS('${esc(desc).replace(/'/g,"")}','${x.date}','',${+x.alert})">.ics</button></div></div>`;
   }).join('');
 }
-function renderAvisosTab(){const el=document.getElementById('avisos-list');if(el)el.innerHTML=avisosHTML();}
+function renderAvisosTab(){const el=document.getElementById('avisos-list');if(!el)return;const r=htReminderHTML();let h=avisosHTML();if(r&&/class="empty"/.test(h))h='';el.innerHTML=r+h;}
 
 let liniaIdx=-1, tlDefaultDate='', liniaView='list';
 function ordSeasons(){return state.seasons.filter(s=>s.temporada).sort((a,b)=>(+a.temporada)-(+b.temporada));}
@@ -1481,6 +1481,11 @@ function applyChpp(d){
       const t=normName(h.nom).split(' '),f0=t[0],l0=t[t.length-1];
       const c=state.players.filter(x=>{if(x.planned||x.htid)return false;const u=normName(x.nom).split(' ');return u[0]===f0&&u[u.length-1]===l0;});
       if(c.length===1)p=c[0];}
+    if(!p){// totes les paraules del nom de l'app són al nom de Hattrick («Otsobi Venegas» ⊂ «Otsobi Venegas Carrillo»; «G.» = inicial)
+      const ht=normName(h.nom).split(' ');
+      const c=state.players.filter(x=>{if(x.planned||x.htid)return false;const u=normName(x.nom).split(' ').filter(Boolean);
+        return u.length>=2&&u.every(w=>ht.some(t=>t===w||(w.length===1&&t.startsWith(w))));});
+      if(c.length===1)p=c[0];}
     const isNew=!p;
     if(isNew){p={id:uid(),nom:h.nom,rol:'perif',nota:''};state.players.push(p);rep.added.push(h.nom);}
     seen.add(p.id);
@@ -1491,9 +1496,12 @@ function applyChpp(d){
     if(h.sou!=null)p.sou=h.sou;
     if(h.forma!=null)p.forma=String(h.forma);
     if(h.resist!=null)p.resist=String(h.resist);
-    p.esp=h.esp||'';p.estranger=h.abroad?'1':'';
-    if(h.home)p.home='1';
-    p.htExtra={exp:h.exp,lid:h.lid,fid:h.fid,lesio:h.lesio,venda:h.venda};
+    if(h.esp!=null)p.esp=h.esp||'';
+    if(h.abroad!=null)p.estranger=h.abroad?'1':'';
+    if(h.home!=null)p.home=h.home?'1':'';
+    if(h.nacionalitat)p.nacionalitat=h.nacionalitat;
+    if(h.dorsal!=null)p.dorsal=h.dorsal;
+    p.htExtra={...(p.htExtra||{}),...Object.fromEntries(Object.entries({exp:h.exp,lid:h.lid,fid:h.fid,lesio:h.lesio,venda:h.venda,targ:h.targ,setmanes:h.setmanes,qup:h.qup,pup:h.pup,upd:h.upd}).filter(([k,v])=>v!=null))};
     const changes=[];const first=!p.htSync;if(first&&!isNew)rep.linked=(rep.linked||0)+1;
     CHPP_SK.forEach(k=>{if(h[k]==null)return;const nv=+h[k];if(!isNew&&!first&&nv!==before[k]){changes.push(SKILL_LAB[k]+' '+before[k]+'→'+nv);if(nv>before[k])rep.ups.push({nom:p.nom,k,from:before[k],to:nv});}p[k]=String(nv);});
     // Historial (1 entrada per dia) → servirà per calibrar SKILL_MULT amb pujades reals
@@ -1502,14 +1510,65 @@ function applyChpp(d){
     p.htSync=now;delete p.exClub;
     if(changes.length)rep.upd.push(p.nom+': '+changes.join(', '));
   });
-  state.players.forEach(p=>{if(!p.planned&&p.htid&&!seen.has(p.id)&&!p.exClub){p.exClub=true;rep.gone.push(p.nom);}});
-  state.chpp={last:now,team:d.team||null,training:d.training||null};
+  const skip=new Set((d.skipIds||[]).map(String));
+  state.players.forEach(p=>{if(!p.planned&&p.htid&&!seen.has(p.id)&&!skip.has(String(p.htid))&&!p.exClub){p.exClub=true;rep.gone.push(p.nom);}});
+  state.chpp={...(state.chpp||{}),last:now,source:d.source||'chpp',team:d.team||(state.chpp&&state.chpp.team)||null,training:d.training||(state.chpp&&state.chpp.training)||null};
+  rep.total=(d.players||[]).length;rep.source=d.source||'chpp';rep.coach=d.coach||'';
   return rep;}
+
+/* ===== v11-13 · Importació del CSV de Hattrick (Club → Jugadors → «Descarregar com a CSV») ===== */
+// Lector CSV amb cometes (RFC 4180). Detecta el separador (, o ;).
+function parseCSV(text){
+  text=text.replace(/^﻿/,'');
+  const first=text.split(/\r?\n/,1)[0]||'';const sep=(first.split(';').length>first.split(',').length)?';':',';
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;continue;}
+    if(c==='"')q=true;else if(c===sep){row.push(f);f='';}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x!==''))rows.push(row);row=[];}
+    else f+=c;}
+  row.push(f);if(row.some(x=>x!==''))rows.push(row);
+  return rows;}
+// Ordre de columnes del CSV de Hattrick (comprovat amb l'export en català del 26/11/2026).
+// Si les capçaleres són en un altre idioma, es fa servir la posició.
+const HT_CSV_COLS=['nac','dorsal','nom','htid','entrenador','esp','home','lesio','targ','venda','age','ageDays','tsi','sou','setmanes','exp','lid','fid','forma','resist','por','def','cre','ext','pas','ano','pa','updData','qup','pup','cat'];
+const HT_CSV_HEAD={"nacionalitat":'nac',"dorsal":'dorsal',"nom":'nom',"id del jugador":'htid',"entrenador":'entrenador',"especialitat":'esp',"bonificació per club d'origen":'home',"lesions":'lesio',"amonestacions":'targ',"transferible":'venda',"edat":'age',"dies":'ageDays',"tsi":'tsi',"sou":'sou',"setmanes en el club":'setmanes',"experiència":'exp',"lideratge":'lid',"fidelitat":'fid',"forma":'forma',"resistència":'resist',"porteria":'por',"defensa":'def',"creativitat":'cre',"extrem":'ext',"passades":'pas',"anotació":'ano',"pilota aturada":'pa',"data de l'últim partit":'updData',"qualificació a l'últim partit":'qup',"posició a l'últim partit":'pup',"categoria":'cat'};
+// Especialitats en altres idiomes → nom de l'app
+const HT_ESP_ALIAS={technical:'Tècnic',quick:'Ràpid',powerful:'Potent',unpredictable:'Imprevisible','head specialist':'Joc aeri',head:'Joc aeri',resilient:'Resilient',support:'Joc en equip','team player':'Joc en equip',técnico:'Tècnic',rápido:'Ràpid',potente:'Potent',imprevisible:'Imprevisible','juego aéreo':'Joc aeri',cabeceador:'Joc aeri',resistente:'Resilient'};
+function htCsvToPlayers(text){
+  const rows=parseCSV(text);if(rows.length<2)throw new Error('El fitxer no té jugadors');
+  const head=rows[0].map(h=>h.trim().toLowerCase());
+  const known=head.filter(h=>HT_CSV_HEAD[h]).length;
+  const keyOf=(i)=>known>=10?(HT_CSV_HEAD[head[i]]||null):(HT_CSV_COLS[i]||null);
+  if(known<10&&head.length<27)throw new Error('No sembla el CSV de jugadors de Hattrick');
+  const num=v=>{v=(v==null?'':String(v)).trim().replace(/\s/g,'');if(v==='')return null;const n=Number(v.replace(',','.'));return isNaN(n)?null:n;};
+  const players=[],skipIds=[];let coach='';
+  rows.slice(1).forEach(r=>{const o={};r.forEach((v,i)=>{const k=keyOf(i);if(k)o[k]=(v||'').trim();});
+    if(!o.htid||!/^\d+$/.test(o.htid))return;
+    if(o.entrenador&&o.entrenador!=='0'){coach=o.nom.replace(/^\(|\)$/g,'');skipIds.push(o.htid);return;}
+    let esp=o.esp||'';if(esp==='-'||esp==='—')esp='';
+    if(esp&&!ESP_LIST.some(e=>e[0]===esp))esp=HT_ESP_ALIAS[esp.toLowerCase()]||esp;
+    const p={htid:o.htid,nom:(o.nom||'').replace(/\s+/g,' ').trim(),age:num(o.age),ageDays:num(o.ageDays),tsi:num(o.tsi),sou:num(o.sou),
+      forma:num(o.forma),resist:num(o.resist),esp,home:!!(o.home&&o.home!=='0'),nacionalitat:o.nac||'',dorsal:o.dorsal||'',
+      exp:num(o.exp),lid:num(o.lid),fid:num(o.fid),lesio:num(o.lesio),targ:num(o.targ),venda:!!(o.venda&&o.venda!=='0'),
+      setmanes:num(o.setmanes),qup:num(o.qup),pup:o.pup||'',upd:o.updData||''};
+    ['por','def','cre','ext','pas','ano','pa'].forEach(k=>{p[k]=num(o[k]);});
+    players.push(p);});
+  if(!players.length)throw new Error('No he trobat cap jugador al fitxer');
+  return {players,skipIds,coach,source:'csv'};}
+function importHtCsv(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.csv,text/csv,text/plain';
+  inp.onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();
+    r.onload=async()=>{try{const d=htCsvToPlayers(String(r.result));addSnapshot(JSON.stringify(state),'Abans d\'importar el CSV de Hattrick');
+        const rep=applyChpp(d);await save();render();showChppReport(rep);}
+      catch(err){setSyncStatus('CSV: '+(err&&err.message||err),'err');}};
+    r.readAsText(f,'utf-8');};
+  inp.click();}
 function showChppReport(rep){
   const li=a=>a.map(x=>'<div class="sm-row">'+esc(x)+'</div>').join('');
   const tr=state.chpp&&state.chpp.training;
-  let h='';
-  if(tr)h+=`<div class="psub">Entrenament a Hattrick: <b>${tr.trainType?TRAIN_LABEL[tr.trainType]:('tipus '+(tr.type??'?'))}</b>${tr.level!=null?' · intensitat '+tr.level+'%':''}${tr.stamina!=null?' · resistència '+tr.stamina+'%':''}</div>`;
+  let h=`<div class="psub">${rep.total} jugadors llegits${rep.source==='csv'?' del CSV':''}${rep.coach?' · entrenador ('+esc(rep.coach)+') no comptat':''}</div>`;
+  if(tr&&rep.source!=='csv')h+=`<div class="psub">Entrenament a Hattrick: <b>${tr.trainType?TRAIN_LABEL[tr.trainType]:('tipus '+(tr.type??'?'))}</b>${tr.level!=null?' · intensitat '+tr.level+'%':''}${tr.stamina!=null?' · resistència '+tr.stamina+'%':''}</div>`;
   if(rep.linked)h+=`<div class="sm-row">Primera lectura: ${rep.linked} jugador${rep.linked!==1?'s':''} enllaçat${rep.linked!==1?'s':''} amb Hattrick (habilitats reals carregades).</div>`;
   if(rep.ups.length)h+='<div class="pk-h avail">⬆ Pujades de nivell</div>'+li(rep.ups.map(u=>u.nom+' · '+SKILL_LAB[u.k]+' '+u.from+'→'+u.to));
   h+=rep.upd.length?'<div class="pk-h avail">Canvis d\'habilitat</div>'+li(rep.upd):'<div class="sm-row" style="color:var(--dim)">Cap canvi d\'habilitat des de l\'última lectura.</div>';
@@ -1522,9 +1581,23 @@ function showChppReport(rep){
   setSyncStatus('Hattrick ✓','ok');}
 function renderHtBar(){const el=document.getElementById('ht-bar');if(!el)return;
   const last=state&&state.chpp&&state.chpp.last;
-  const st=!chppReady()?'No configurat':(chppConnected===false?'No connectat':(last?'Última lectura: '+new Date(last).toLocaleString('ca',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Connectat · encara sense lectura'));
-  const main=(!chppReady())?`<button class="mini gc" onclick="openChppCfg()">Configura</button>`:(chppConnected===false?`<button class="mini gc" onclick="chppConnect()">Connecta</button>`:`<button class="mini gc" onclick="chppSync()">↻ Actualitza</button>`);
-  el.innerHTML=`<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:12px"><div style="flex:1;min-width:0"><div class="ttl" style="font-size:14px">⚽ Hattrick</div><div class="meta" style="font-size:11.5px;color:var(--dim)">${esc(st)}</div></div>${main}<button class="mini" onclick="openChppCfg()" title="Configuració">⚙</button></div>`;}
+  const age=htDaysSince();const stale=age===null||age>=HT_STALE_DAYS;
+  const ago=age===null?'':(age===0?'avui':(age===1?'ahir':'fa '+age+' dies'));
+  const st=last?('Última importació: '+ago+(stale?' · toca actualitzar':'')):'Importa el CSV: Hattrick → Jugadors → «Descarregar com a CSV»';
+  const col=stale?'#e4ab3d':'var(--dim)';
+  // CSV sempre disponible; la connexió CHPP només es mostra si està configurada
+  const chpp=chppReady()?(chppConnected===false?`<button class="mini" onclick="chppConnect()">Connecta</button>`:`<button class="mini" onclick="chppSync()">↻ CHPP</button>`):'';
+  el.innerHTML=`<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:12px"><div style="flex:1;min-width:0"><div class="ttl" style="font-size:14px">⚽ Hattrick</div><div class="meta" style="font-size:11.5px;color:${col}">${stale?'⏰ ':''}${esc(st)}</div></div><button class="mini" onclick="openHtPlayers()" title="Obre la pàgina de Jugadors de Hattrick">↗ HT</button><button class="mini gc" onclick="importHtCsv()">📄 Importa CSV</button>${chpp}</div>`;}
+// v11-13: recordatori setmanal (les habilitats canvien un cop per setmana, amb l'entrenament)
+const HT_STALE_DAYS=7;
+const HT_PLAYERS_URL='https://www.hattrick.org/Club/Players/';
+function htDaysSince(){const last=state&&state.chpp&&state.chpp.last;if(!last)return null;const a=new Date(last);a.setHours(0,0,0,0);const b=new Date();b.setHours(0,0,0,0);return Math.round((b-a)/864e5);}
+function openHtPlayers(){window.open(HT_PLAYERS_URL,'_blank');}
+function htReminderHTML(){const age=htDaysSince();if(age!==null&&age<HT_STALE_DAYS)return '';
+  const txt=age===null?'Encara no has importat les dades de Hattrick':'Fa '+age+' dies de l\'última importació de Hattrick';
+  return `<div class="av" style="border-color:rgba(228,171,61,.55)"><div class="avd"><div class="n">⏰</div><div class="m">${age===null?'':age+' d'}</div></div>
+    <div class="avt"><div class="n">${esc(txt)}</div><div class="s">Hattrick → Jugadors → «Descarregar com a CSV» → Plantilla → Importa CSV</div></div>
+    <div class="avbtns"><button class="mini" onclick="openHtPlayers()">↗ HT</button><button class="mini gc" onclick="importHtCsv()">📄 CSV</button></div></div>`;}
 function chppReturn(){const q=new URLSearchParams(location.search);const r=q.get('chpp');if(!r)return;
   q.delete('chpp');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
   if(r==='ok'){chppConnected=true;setSyncStatus('Hattrick connectat ✓','ok');chppSync();}
