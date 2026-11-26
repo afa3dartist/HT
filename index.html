@@ -302,7 +302,11 @@
   .top-btns{display:flex;gap:6px}
   .ic svg{width:23px;height:23px;display:block;margin:0 auto}
   .sync-btn svg{width:21px;height:21px;display:block;margin:0 auto}
-  .brand-v{opacity:.5;font-weight:400;font-size:.85em}
+  .brand-v{font-weight:500;font-size:.9em;color:var(--acc);letter-spacing:.06em;white-space:nowrap}
+  /* v11-16: en pantalles amples (PC) tot centrat a l'amplada del mòbil */
+  .top-row,.sync-status{max-width:528px;margin-left:auto;margin-right:auto}
+  nav.tabs{justify-content:center}
+  nav.tabs button{max-width:140px}
   .bk-sec{margin-top:16px;padding-top:14px;border-top:1px solid var(--brd)}
   .bk-h{font-family:"Oswald";font-weight:600;font-size:13px;margin-bottom:8px}
   .bk-btns{display:flex;gap:8px;flex-wrap:wrap}
@@ -377,7 +381,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div><div class="brand">Hattrick · Projecte llarg termini <span class="brand-v">v11-15</span></div></div>
+    <div><div class="brand">Hattrick · Projecte llarg termini <span class="brand-v">v11-16</span></div></div>
     <div class="top-btns"><button class="sync-btn" onclick="hardRefresh()" title="Actualitza l'app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><button class="sync-btn" id="sync-btn" onclick="openSync()" title="Sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 0 0 .5-9 6 6 0 0 0-11.6-1.6A4 4 0 0 0 6 19h11.5z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
