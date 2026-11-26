@@ -377,7 +377,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div><div class="brand">Hattrick · Projecte llarg termini <span class="brand-v">v11-14</span></div></div>
+    <div><div class="brand">Hattrick · Projecte llarg termini <span class="brand-v">v11-15</span></div></div>
     <div class="top-btns"><button class="sync-btn" onclick="hardRefresh()" title="Actualitza l'app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button><button class="sync-btn" id="sync-btn" onclick="openSync()" title="Sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 0 0 .5-9 6 6 0 0 0-11.6-1.6A4 4 0 0 0 6 19h11.5z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -1356,11 +1356,36 @@ function parseAge(e){const m=(''+ (e||'')).match(/\d+/);return m?+m[0]:20;}
 function parseAgeYD(e){e=''+(e||'');const my=e.match(/(\d+)\s*(?:a|any)/i);const md=e.match(/(\d+)\s*(?:d|die)/i);return {Y:my?+my[1]:20,D:md?+md[1]:0};}
 function ageAtISO(edat,iso){const{Y,D}=parseAgeYD(edat);const today=new Date();today.setHours(12,0,0,0);const days=Math.max(0,Math.round((new Date(iso+'T12:00:00')-today)/864e5));const t=Y*112+D+days;return Math.floor(t/112)+'a '+(t%112)+'d';}
 function playerRateInPhase(pl,ph){let rate=0;if(!ph.lineups)return 0;['lliga','copa'].forEach(m=>{const lu=ph.lineups[m];if(!lu||!lu.slots)return;Object.entries(lu.slots).forEach(([sid,d])=>{if(d&&d.playerId===pl.id){const a=BOARD.find(x=>x[0]===sid);const pct=a?slotPct(a[1],ph.trainType):0;if(pct>rate)rate=pct;}});});return rate;}
+/* ===== v11-15 · Progrés dins del nivell i lesions ===== */
+// «25-11-2026» (CSV de Hattrick) o «2026-11-25» → ISO
+function htDateISO(s){s=(s||'').trim();let m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');m=s.match(/^\d{4}-\d{2}-\d{2}/);return m?m[0]:'';}
+function trainFactor(lvl,key,ageNow,rate){return baseWeeks(lvl)*(SKILL_MULT[key]||1)*ageMult(ageNow)*(rate===50?2:1)*coachMult();}
+// Setmana sense partit segons les importacions: la primera foto feta després d'acabar la setmana diu que l'últim partit és d'abans que comencés.
+function htMissedWeek(H,dw){const st=_iso(dw),end=_iso(_add(dw,7));const s=H.find(e=>e.d>=end&&e.u);return !!(s&&s.u<st);}
+// Progrés estimat dins del nivell actual: setmanes entrenades (segons les fases) des de l'última pujada vista
+// (o des de la primera importació), sense les setmanes en què no ha jugat. És un mínim: mai arriba a 1.
+function htProgSeed(pl,today){
+  const out={};const H=(pl.htHist||[]).filter(e=>e&&e.d&&e.sk).slice().sort((a,b)=>a.d.localeCompare(b.d));if(!H.length)return out;
+  const last=H[H.length-1];const age0=parseAge(pl.edat);
+  const phases=(state.timeline||[]).filter(x=>x.kind==='train'&&x.trainType&&x.setmanes&&x.date);
+  SKILL_ORDER.forEach(k=>{
+    const lv=+last.sk[k];if(last.sk[k]==null||lv!==+(pl[k]||0))return;// editat a mà després de la importació → sense estimació
+    let i=H.length-1;while(i>0&&+H[i-1].sk[k]===lv)i--;
+    const from=H[i].d;let prog=0;
+    phases.forEach(ph=>{if(TRAIN_SKILL[ph.trainType]!==k)return;const rate=playerRateInPhase(pl,ph);if(!(rate>0))return;const ps=_sat(ph.date);
+      for(let w=0;w<(+ph.setmanes||0);w++){const dw=_add(ps,w*7);if(_iso(dw)<from||dw>=today||htMissedWeek(H,dw))continue;
+        prog+=1/trainFactor(lv,k,age0+((dw-today)/6048e5)/16,rate);}});
+    if(prog>0)out[k]=Math.min(prog,0.9);});
+  return out;}
+// Lesió segons l'última importació: data fins a la qual no entrena
+function htInjuryEnd(pl){const l=+((pl.htExtra||{}).lesio);if(!(l>0)||!pl.htSync)return null;const d=new Date(pl.htSync);d.setHours(12,0,0,0);return _add(d,Math.ceil(l)*7);}
 function projectPlayer(pl,fromISO,toISO){
   // v11-13: les habilitats del jugador són les d'AVUI (reals si venen de Hattrick).
   // Només es compten les setmanes d'entrenament a partir d'avui (o de fromISO), mai les ja passades.
-  const sk={};SKILL_ORDER.forEach(k=>{sk[k]={lvl:+(pl[k]||0),prog:0};});
+  // v11-15: comença amb el progrés estimat dins del nivell i se salta les setmanes de lesió.
   const today=new Date();today.setHours(12,0,0,0);
+  const seed=htProgSeed(pl,today);const injEnd=htInjuryEnd(pl);
+  const sk={};SKILL_ORDER.forEach(k=>{sk[k]={lvl:+(pl[k]||0),prog:seed[k]||0};});
   const lo=fromISO?new Date(Math.max(+today,+new Date(fromISO+'T12:00:00'))):today;
   const hi=toISO?new Date(toISO+'T12:00:00'):null;
   const age0=parseAge(pl.edat);
@@ -1372,9 +1397,9 @@ function projectPlayer(pl,fromISO,toISO){
     for(let w=0;w<wks;w++){
       const dw=_add(ps,w*7);
       if(dw<lo||(hi&&dw>=hi))continue;
-      if(key&&rate>0&&sk[key]){
-        const ageNow=age0+((dw-today)/6048e5)/16;const af=ageMult(ageNow);const rf=rate===50?2:1;
-        const bw=baseWeeks(sk[key].lvl)*(SKILL_MULT[key]||1)*af*rf*coachMult();
+      if(key&&rate>0&&sk[key]&&!(injEnd&&dw<injEnd)){
+        const ageNow=age0+((dw-today)/6048e5)/16;
+        const bw=trainFactor(sk[key].lvl,key,ageNow,rate);
         sk[key].prog+=1/bw;
         while(sk[key].prog>=1&&sk[key].lvl<20){sk[key].lvl++;sk[key].prog-=1;}
         if(sk[key].lvl>=20)sk[key].prog=Math.min(sk[key].prog,0.999);
@@ -1419,6 +1444,7 @@ function openStats(id,seasonId,mode,sid,role){
     <div class="pj-toggle"><button class="${mode==='now'?'on':''}" onclick="openStats('${id}','${sc}','now'${ex})">Ara</button><button class="${mode==='plan'?'on':''}" onclick="openStats('${id}','${sc}','plan'${ex})">Projecció</button></div>
     ${mode==='plan'?`<div class="pj-tag"><span style="color:#5a9a34">verd</span> = assolit (temporades anteriors) · <span style="color:#e4ab3d">groc</span> = puja a ${s?('T'+s.temporada):'aquesta temporada'}</div>`:''}
     ${rows}
+    ${(()=>{const ie=htInjuryEnd(pl);return (ie&&ie>new Date())?`<div class="pj-warn">🩹 Lesionat (${esc(pl.htExtra.lesio)} setm. a l'última importació): la projecció no hi compta entrenament fins al ${ie.toLocaleDateString('ca')}.</div>`:'';})()}
     ${(mode==='plan'&&!trained)?'<div class="pj-warn">No entrena en aquesta temporada; posa\'l a l\'alineació d\'una fase per veure el que puja.</div>':''}
     <div class="tl-actions" style="margin-top:12px"><button class="mini" onclick="${pl.planned?`editPlanned('${id}')`:`editPlayer('${id}')`}">✎ Edita jugador</button>${sid?`<button class="mini gc" onclick="openSlot('${sid}','${role}')">Canviar posició</button><button class="mini del" onclick="removeFromLineup('${sid}')">✕ Treu de l'onze</button>`:''}</div>
     <div class="pj-wage">Sou aprox: <b>${fmtEur(approxWage(wageObj))}</b> / setmana ${pl.estranger?'· estranger':'· nacional'}${mode==='plan'?' · projectat':' · actual'}</div>
@@ -1506,6 +1532,7 @@ function applyChpp(d){
     CHPP_SK.forEach(k=>{if(h[k]==null)return;const nv=+h[k];if(!isNew&&!first&&nv!==before[k]){changes.push(SKILL_LAB[k]+' '+before[k]+'→'+nv);if(nv>before[k])rep.ups.push({nom:p.nom,k,from:before[k],to:nv});}p[k]=String(nv);});
     // Historial (1 entrada per dia) → servirà per calibrar SKILL_MULT amb pujades reals
     const snap={d:day,sk:{}};CHPP_SK.forEach(k=>{snap.sk[k]=+(p[k]||0);});
+    const u=htDateISO(h.upd);if(u)snap.u=u;if(h.lesio!=null)snap.l=h.lesio;// v11-15: últim partit i lesió → setmanes sense entrenar
     p.htHist=(p.htHist||[]).filter(e=>e.d!==day);p.htHist.push(snap);if(p.htHist.length>120)p.htHist=p.htHist.slice(-120);
     p.htSync=now;delete p.exClub;
     if(changes.length)rep.upd.push(p.nom+': '+changes.join(', '));
@@ -1550,7 +1577,7 @@ function htCsvToPlayers(text){
     if(esp&&!ESP_LIST.some(e=>e[0]===esp))esp=HT_ESP_ALIAS[esp.toLowerCase()]||esp;
     const p={htid:o.htid,nom:(o.nom||'').replace(/\s+/g,' ').trim(),age:num(o.age),ageDays:num(o.ageDays),tsi:num(o.tsi),sou:num(o.sou),
       forma:num(o.forma),resist:num(o.resist),esp,home:!!(o.home&&o.home!=='0'),nacionalitat:o.nac||'',dorsal:o.dorsal||'',
-      exp:num(o.exp),lid:num(o.lid),fid:num(o.fid),lesio:num(o.lesio),targ:num(o.targ),venda:!!(o.venda&&o.venda!=='0'),
+      exp:num(o.exp),lid:num(o.lid),fid:num(o.fid),lesio:num(o.lesio)??-1,targ:num(o.targ),venda:!!(o.venda&&o.venda!=='0'),
       setmanes:num(o.setmanes),qup:num(o.qup),pup:o.pup||'',upd:o.updData||''};
     ['por','def','cre','ext','pas','ano','pa'].forEach(k=>{p[k]=num(o[k]);});
     players.push(p);});
