@@ -484,6 +484,12 @@
   .pitsheet .bchip.sel{box-shadow:none;background:none}
   .pitsheet .bchip.sel .circ{box-shadow:0 0 0 3px #fff,0 0 14px rgba(255,255,255,.8)}
   .pitsheet .bchip.dragghost{box-shadow:none}
+  /* v11-19 · el fantasma d'arrossegar un suplent penja de body (fora de .pitsheet): mateixa rodona que al camp */
+  .bchip.dragghost{width:84px;border:none;background:none;border-radius:0;padding:0;align-items:center;text-align:center;gap:0;box-shadow:none;transform:translate(-50%,-50%)}
+  .bchip.dragghost .circ{position:relative;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-family:"Oswald";font-weight:700;font-size:12px;background:#fff;color:#14201a;transform:scale(1.2);box-shadow:0 6px 16px rgba(0,0,0,.5)}
+  .bchip.dragghost.bsg .circ{background:#e3eeff;color:#1c6fd1;box-shadow:0 0 0 2px #1c6fd1,0 6px 16px rgba(0,0,0,.5)}
+  .bchip.dragghost b{font-size:11px;line-height:1.15;margin-top:6px;max-width:84px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.65);white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .bchip.dragghost .bh{position:absolute;bottom:-4px;left:-6px;margin:0;font-size:13px}
 
   /* tema */
   :root{--bg:#f5f6f3;--panel:#ffffff;--panel2:#eef1ee;--brd:#dce2dd;--ink:#14201a;--dim:#68776f;--acc:#1d7a48;--amber:#b9770a;--grey:#7d94a0;--rust:#c2472f;--cyan:#1c7fb5;--viol:#8a56b3;--nav:#ffffff;--t-amber:#8a5a00;--t-green:#1d6b3a;--t-cyan:#13688f;--t-soft:#34443c;--t-red:#b3372f;--t-blue:#1c6fd1;--sheet:#ffffff;--field:#f3f5f3;--scrim:rgba(20,32,26,.45);--fill:rgba(0,0,0,.07);--on-acc:#ffffff;--bg-top:#e6f1e9;--hdr:rgba(255,255,255,.95);--card-sh:0 1px 2px rgba(20,32,26,.06),0 6px 16px -12px rgba(20,32,26,.25)}
@@ -499,7 +505,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-18</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-19</span></div>
     <div class="top-btns"><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
