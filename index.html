@@ -618,7 +618,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-22</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-23</span></div>
     <div class="top-btns"><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -794,17 +794,18 @@ async function pushSync(){if(!syncEnabled())return;
       state=r.data;state.timeline=state.timeline||[];markSynced(rTs);await persistLocal();render();renderSyncBtn();
       setSyncStatus("Un altre aparell havia canviat les dades: s'ha agafat el núvol. El teu últim canvi és a ⚙ → Restaura una còpia local",'err');return;}
     await remotePut(state);setSyncStatus('Sincronitzat ✓','ok');}catch(e){setSyncStatus('Error '+(e&&e.message||e),'err');}}
-async function pullSync(){if(!syncEnabled())return;setSyncStatus('Sincronitzant…');
+async function pullSync(first){if(!syncEnabled())return;setSyncStatus('Sincronitzant…');
   try{const r=await remoteGet();
     if(!r||!r.data){await remotePut(state);setSyncStatus('Pujat al núvol ✓','ok');return;}
     const rTs=r.data._ts||0,lTs=state._ts||0;
-    if(rTs>lTs||!lTs){
+    if(first||rTs>lTs||!lTs){
       // Conflicte: aquest aparell tenia canvis sense pujar (lTs > última sync) i el núvol també ha canviat.
       // Es pren el núvol, però la versió local es guarda com a còpia per poder-la recuperar.
-      const conflict=lTs&&lTs>syncedTs();
+      const conflict=first?!!lTs:(lTs&&lTs>syncedTs());
       if(conflict)addSnapshot(JSON.stringify(state),'Conflicte de sync (versió d\'aquest aparell)');
       state=r.data;markSynced(rTs);await persistLocal();render();renderSyncBtn();
-      if(conflict)setSyncStatus('Conflicte: s\'ha agafat el núvol. La teva versió és a ⚙ → Restaura una còpia local','err');
+      if(first)setSyncStatus('Connectat: carregades les dades del núvol ✓'+(conflict?' · les d\'aquest aparell són a ⚙ → Restaura una còpia local':''),'ok');
+      else if(conflict)setSyncStatus('Conflicte: s\'ha agafat el núvol. La teva versió és a ⚙ → Restaura una còpia local','err');
       else setSyncStatus('Actualitzat des del núvol ✓','ok');}
     else if(lTs>rTs){if(rTs>syncedTs())addSnapshot(JSON.stringify(r.data),'Conflicte de sync (versió del núvol)');await remotePut(state);setSyncStatus('Sincronitzat ✓','ok');}
     else{markSynced(lTs);setSyncStatus('Al dia ✓','ok');}
@@ -822,7 +823,7 @@ function openSync(){const c=syncCfg();
     try{localStorage.setItem('ht_sync_cfg',JSON.stringify(cfg));}catch(e){setSyncStatus('Aquest entorn no desa la config (fes-ho a la versió publicada)','err');}
     renderSyncBtn();
     if(cfg.on&&cfg.code&&cfg.code.length<12){setSyncStatus('El codi ha de tenir com a mínim 12 caràcters','err');return;}
-    if(syncEnabled())await pullSync();
+    if(syncEnabled())await pullSync(!c.on||c.code!==cfg.code);
   });
 }
 
@@ -2022,7 +2023,7 @@ function openToc(){
     +'<div class="toc-step"><b>Ordinador:</b> arrossega aquest botó a la barra de marcadors: <a class="toc-link" href="'+esc(code)+'" onclick="return false">⚽ HT → app</a></div>'
     +'<div class="pk-h avail">Fer-lo servir</div>'
     +'<div class="toc-step">Obre Hattrick (qualsevol pàgina, amb la sessió iniciada) i toca el marcador. En un parell de segons s\'obre l\'app amb el resum del que ha canviat.</div>'
-    +'<div class="toc-note">A l\'iPhone l\'app s\'obrirà a Safari, que té les dades separades de l\'app instal·lada. Si a Safari hi poses el mateix codi de sincronització (un sol cop), l\'app instal·lada ho rep sola. Si no, copia les dades allà i enganxa-les aquí:</div>'
+    +'<div class="toc-note">A l\'iPhone l\'app s\'obrirà a Safari, que té les dades separades de l\'app instal·lada. Si a Safari hi poses el mateix codi de sincronització (un sol cop; agafa les dades del núvol, no les trepitja), l\'app instal·lada ho rep sola. Si no, copia les dades allà i enganxa-les aquí:</div>'
     +'<button class="mini" onclick="htTocPaste()">📥 Enganxa dades copiades</button>';
   sheetSave=null;document.querySelector('.sheet-actions .save').style.display='none';
   document.getElementById('ov').classList.add('on');}
