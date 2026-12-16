@@ -618,7 +618,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-23</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-24</span></div>
     <div class="top-btns"><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -769,12 +769,17 @@ function syncEnabled(){const c=syncCfg();return !!(c.on&&c.url&&c.key&&c.code&&c
 function genCode(){const a=new Uint8Array(12);crypto.getRandomValues(a);return 'ht-'+Array.from(a,b=>b.toString(36).padStart(2,'0')).join('').slice(0,20);}
 function sbHeaders(c){return {'apikey':c.key,'Authorization':'Bearer '+c.key,'Content-Type':'application/json'};}
 function sbRpc(c,fn){return c.url.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn;}
+// v11-24: reintents de xarxa. A l'iPhone, en tornar a l'app, el primer fetch sovint falla («Load failed»).
+async function sbFetch(url,opts){let err;
+  for(const wait of [0,900,2200,4500]){if(wait)await new Promise(r=>setTimeout(r,wait));
+    try{return await fetch(url,opts);}catch(e){err=e;}}
+  throw new Error('sense connexió amb el núvol; es tornarà a provar en obrir l\'app ('+(err&&err.message||err)+')');}
 async function remoteGet(){const c=syncCfg();
-  const res=await fetch(sbRpc(c,'ht_get'),{method:'POST',headers:sbHeaders(c),body:JSON.stringify({p_code:c.code})});
+  const res=await sbFetch(sbRpc(c,'ht_get'),{method:'POST',headers:sbHeaders(c),body:JSON.stringify({p_code:c.code})});
   if(!res.ok){let t='';try{t=await res.text();}catch(e){}throw new Error(res.status+' '+t.slice(0,150));}
   const arr=await res.json();return (arr&&arr[0])?arr[0]:null;}
 async function remotePut(st){const c=syncCfg();
-  const res=await fetch(sbRpc(c,'ht_put'),{method:'POST',headers:sbHeaders(c),body:JSON.stringify({p_code:c.code,p_data:st})});
+  const res=await sbFetch(sbRpc(c,'ht_put'),{method:'POST',headers:sbHeaders(c),body:JSON.stringify({p_code:c.code,p_data:st})});
   if(!res.ok){let t='';try{t=await res.text();}catch(e){}throw new Error(res.status+' '+t.slice(0,150));}
   markSynced(st._ts||0);}
 // Marca de l'última versió que aquest aparell sap que és al núvol (per detectar conflictes)
@@ -2541,6 +2546,7 @@ function selSimLog(pl,E){const S=E.S;
   if(autofillSeasonChain()){await save();render();}// v11-17: després del pull, perquè un aparell amb dades velles no les faci passar per noves
   if(new URLSearchParams(location.search).get('chpp'))chppReturn();else chppStatus();await htTocReceive();})();
 window.addEventListener('focus',()=>{if(syncEnabled())pullSync();});
+window.addEventListener('online',()=>{if(syncEnabled())pullSync();});
 </script>
 
 </body>
