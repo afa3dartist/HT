@@ -491,6 +491,84 @@
   .bchip.dragghost b{font-size:11px;line-height:1.15;margin-top:6px;max-width:84px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.65);white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .bchip.dragghost .bh{position:absolute;bottom:-4px;left:-6px;margin:0;font-size:13px}
 
+  /* ===== v11-20 · objectius de selecció ===== */
+  #seleccio{margin-bottom:18px}
+  .sel-seg{display:flex;background:var(--panel2);border:1px solid var(--brd);border-radius:10px;padding:3px;margin:0 0 10px}
+  .sel-seg button{flex:1;border:none;background:none;color:var(--dim);font:600 13px "Inter",sans-serif;padding:7px;border-radius:8px;cursor:pointer}
+  .sel-seg button.on{background:var(--panel);color:var(--ink);box-shadow:var(--card-sh)}
+  .sel-who{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--dim);margin:0 0 8px}
+  .sel-who b{color:var(--ink)}
+  .sel-who button{margin-left:auto;border:1px solid var(--brd);background:var(--panel);color:var(--ink);border-radius:8px;padding:4px 9px;font:600 12px "Inter",sans-serif;cursor:pointer}
+  .sel-who button.x{margin-left:0;color:var(--dim)}
+  .sel-card{background:var(--panel);border:1px solid var(--brd);border-radius:12px;padding:6px 6px 10px;box-shadow:var(--card-sh)}
+  .sel-tb{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13.5px}
+  .sel-tb th{font:600 10px "Oswald";letter-spacing:.06em;color:var(--dim);padding:5px 0 6px;text-align:center}
+  .sel-tb th:first-child{width:64px}
+  .sel-tb td{text-align:center;padding:7px 0;border-top:1px solid var(--brd);font-weight:600;color:var(--ink);line-height:1.1;vertical-align:middle}
+  .sel-tb tr.r{cursor:pointer}
+  .sel-tb tr.r:active td{background:var(--fill)}
+  .sel-tb tr.me td{background:var(--panel2);font-size:12.5px;color:var(--t-soft)}
+  .sel-tb td.p{text-align:left;padding-left:6px}
+  .sel-tb td.p b{font-family:"Oswald";font-size:13px;letter-spacing:.04em;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sel-tb td.p small{display:block;font-size:9.5px;color:var(--dim);font-weight:600;margin-top:2px;line-height:1.15}
+  .sel-tb .mn{display:inline-block;min-width:24px;padding:2px 0;border-radius:6px;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--t-green)}
+  .sel-tb .z{color:var(--dim);opacity:.45}
+  .sel-tb .c{display:block;font-size:10.5px;font-style:normal;font-weight:700;margin-top:2px}
+  .sel-note{font-size:11.5px;color:var(--dim);line-height:1.45;margin:10px 6px 0}
+  .sel-note b{color:var(--ink)}
+  .sel-hd{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .sel-hd b{font-size:16px;color:var(--ink)}
+  .sel-hd span{color:var(--dim);font-size:12.5px}
+  .sel-hd .mini{margin-left:auto}
+  .sel-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+  .sel-chip{border:1px solid var(--brd);background:var(--panel);color:var(--ink);border-radius:20px;padding:5px 10px;font:600 12px "Oswald";letter-spacing:.04em;cursor:pointer;display:flex;align-items:center;gap:5px}
+  .sel-chip.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+  .sel-chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .sel-vd{border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;margin-bottom:12px;border:1px solid;color:var(--ink)}
+  .sel-vd .t{display:block;font-family:"Oswald";text-transform:uppercase;letter-spacing:.06em;font-size:12.5px;margin-bottom:3px}
+  .sel-vd.ok{background:rgba(63,154,58,.10);border-color:rgba(63,154,58,.45)}.sel-vd.ok .t{color:#3f9a3a}
+  .sel-vd.near{background:rgba(211,154,28,.10);border-color:rgba(211,154,28,.5)}.sel-vd.near .t{color:#c48a10}
+  .sel-vd.far{background:rgba(209,88,64,.09);border-color:rgba(209,88,64,.45)}.sel-vd.far .t{color:#d15840}
+  .sel-vd.out{background:var(--panel2);border-color:var(--brd)}.sel-vd.out .t{color:var(--dim)}
+  .sel-sub{font:600 11px "Oswald";letter-spacing:.07em;text-transform:uppercase;color:var(--dim);margin:2px 0 4px}
+  .sel-br{display:grid;grid-template-columns:76px 1fr 92px;align-items:center;gap:8px;margin:9px 0;font-size:13px;color:var(--ink)}
+  .sel-bar{position:relative;height:12px;border-radius:6px;background:var(--fill)}
+  .sel-bar .n{position:absolute;left:0;top:0;bottom:0;border-radius:6px 0 0 6px}
+  .sel-bar .g{position:absolute;top:0;bottom:0;background-image:repeating-linear-gradient(45deg,currentColor 0 3px,transparent 3px 6px);opacity:.6}
+  .sel-bar .t{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink);border-radius:2px;margin-left:-1.5px}
+  .sel-br .v{text-align:right;font-weight:600;white-space:nowrap}
+  .sel-br .v small{color:var(--dim);font-weight:500}
+  .sel-lg2{display:flex;gap:12px;font-size:11px;color:var(--dim);margin:2px 0 6px}
+  .sel-lg2 i{display:inline-block;width:14px;height:8px;border-radius:2px;vertical-align:middle;margin-right:4px;background:var(--dim)}
+  .sel-lg2 i.b{background:repeating-linear-gradient(45deg,var(--dim) 0 2px,transparent 2px 4px)}
+  .sel-lg2 i.t{width:3px;height:12px;background:var(--ink)}
+  .sel-oth{font-size:11.5px;color:var(--dim);margin:4px 0 0}
+  .sel-chart{border:1px solid var(--brd);border-radius:12px;padding:10px 8px 8px;background:var(--panel);margin-top:14px}
+  .sel-chart h4{font:600 11px "Oswald";letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:0 0 4px 4px}
+  .sel-chart svg{width:100%;height:auto;display:block;overflow:visible}
+  .sel-chart .ax{font:9px "Inter",sans-serif;fill:var(--dim)}
+  .sel-lg{display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;color:var(--dim);margin:6px 4px 0}
+  .sel-lg i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+  .sel-lg i.dash{background:repeating-linear-gradient(90deg,var(--dim) 0 4px,transparent 4px 7px)}
+  .sel-sim{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--brd);background:var(--panel);color:var(--ink);border-radius:10px;padding:9px 12px;margin:0 0 12px;cursor:pointer;font-family:inherit}
+  .sel-sim b{display:block;font-size:13.5px}
+  .sel-sim small{display:block;font-size:11px;color:var(--dim);margin-top:1px;line-height:1.3}
+  .sel-sim .sw{flex:none;width:38px;height:22px;border-radius:12px;background:var(--fill);position:relative;transition:background .15s}
+  .sel-sim .sw i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}
+  .sel-sim.on{border-color:color-mix(in srgb,var(--acc) 50%,transparent)}
+  .sel-sim.on .sw{background:var(--acc)}
+  .sel-sim.on .sw i{left:19px}
+  .sel-lg i.dot{background:repeating-linear-gradient(90deg,var(--dim) 0 2px,transparent 2px 5px)}
+  .sel-simlog{border:1px dashed var(--brd);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:12.5px;color:var(--ink)}
+  .sel-simlog .hd{font:600 11px "Oswald";letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+  .sel-simlog .tx{color:var(--dim);line-height:1.45;margin-bottom:6px}
+  .sel-simlog .tx b{color:var(--ink)}
+  .sel-simlog .rw{display:grid;grid-template-columns:18px 78px 52px 1fr;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--brd)}
+  .sel-simlog .n{width:18px;height:18px;border-radius:50%;background:var(--fill);font-size:10px;font-weight:700;display:grid;place-items:center;color:var(--dim)}
+  .sel-simlog .k{font-weight:700}
+  .sel-simlog .lv{font-weight:600}
+  .sel-simlog .when{color:var(--dim);font-size:11.5px;text-align:right}
+
   /* tema */
   :root{--bg:#f5f6f3;--panel:#ffffff;--panel2:#eef1ee;--brd:#dce2dd;--ink:#14201a;--dim:#68776f;--acc:#1d7a48;--amber:#b9770a;--grey:#7d94a0;--rust:#c2472f;--cyan:#1c7fb5;--viol:#8a56b3;--nav:#ffffff;--t-amber:#8a5a00;--t-green:#1d6b3a;--t-cyan:#13688f;--t-soft:#34443c;--t-red:#b3372f;--t-blue:#1c6fd1;--sheet:#ffffff;--field:#f3f5f3;--scrim:rgba(20,32,26,.45);--fill:rgba(0,0,0,.07);--on-acc:#ffffff;--bg-top:#e6f1e9;--hdr:rgba(255,255,255,.95);--card-sh:0 1px 2px rgba(20,32,26,.06),0 6px 16px -12px rgba(20,32,26,.25)}
   html[data-theme="dark"]{--bg:#08201a;--panel:rgba(13,42,32,.72);--panel2:rgba(255,255,255,.04);--brd:rgba(150,220,190,.18);--ink:#eaf4ee;--dim:#9ec0b1;--acc:#86c34a;--amber:#e4ab3d;--grey:#7d94a0;--rust:#d15840;--cyan:#46b4cf;--viol:#ab7ecb;--nav:#0a271e;--t-amber:#f2cf7a;--t-green:#cfeba8;--t-cyan:#bfe9f3;--t-soft:#dfeee6;--t-red:#f0a3a7;--t-blue:#8cc4ff;--sheet:#0c2a20;--field:#0a2019;--scrim:rgba(3,12,9,.72);--fill:rgba(255,255,255,.09);--on-acc:#08201a;--bg-top:#0d3227;--hdr:rgba(10,39,30,.94);--card-sh:0 10px 24px -18px rgba(0,0,0,.8)}
@@ -505,7 +583,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-19</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-20</span></div>
     <div class="top-btns"><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -532,6 +610,7 @@
 
   <section class="tab" id="t-ref">
     <div class="sec-head"><h2>Referència</h2><button class="add" onclick="editRef()">+ Fitxa</button></div>
+    <div id="seleccio"></div>
     <div id="curves" style="margin-bottom:16px"></div>
     <div id="refs"></div>
   </section>
@@ -1323,7 +1402,7 @@ function phaseCardHTML(x,seasonId){
   const end=x.date?_fmt(_add(_sat(x.date),(+x.setmanes||0)*7)):'';
   let jorn='';const _s=seasonId?state.seasons.find(z=>z.id===seasonId):null;const _R=_s?seaRange(_s):null;
   if(_R&&x.date){const sw=Math.max(1,Math.round((new Date(x.date+'T12:00:00')-_R.start)/6048e5)+1);const ew=sw+(+x.setmanes||0)-1;jorn='J'+sw+' → J'+ew;}
-  return `<div class="lp-phase" style="border-left-color:${col}"><div class="lp-ph-h"><span class="n"><span class="cone"><i></i></span> ${TRAIN_LABEL[x.trainType]||'Entrenament'} <span class="wk-big">· ${x.setmanes||'?'} setmanes</span></span><span class="d">${jorn?`<span class="jorn">${jorn}</span><br>`:''}${x.date?'fins '+end:''}</span></div>${trainPlanHTML(x,seasonId)}<div class="tl-actions"><button class="mini gc" onclick="openPhasePitch('${x.id}')">⚽ Alineació</button><button class="mini" onclick="editTimeline('${x.id}')">✎ Edita</button><button class="mini" onclick="tlMenu('${x.id}')" title="Més accions">⋯</button> ${bellHTML(x)}</div></div>`;
+  return `<div class="lp-phase" style="border-left-color:${col}"><div class="lp-ph-h"><span class="n"><span class="cone"><i></i></span> ${TRAIN_LABEL[x.trainType]||'Entrenament'} <span class="wk-big">· ${x.setmanes||'?'} setmanes${phSetTag(x)}</span></span><span class="d">${jorn?`<span class="jorn">${jorn}</span><br>`:''}${x.date?'fins '+end:''}</span></div>${trainPlanHTML(x,seasonId)}<div class="tl-actions"><button class="mini gc" onclick="openPhasePitch('${x.id}')">⚽ Alineació</button><button class="mini" onclick="editTimeline('${x.id}')">✎ Edita</button><button class="mini" onclick="tlMenu('${x.id}')" title="Més accions">⋯</button> ${bellHTML(x)}</div></div>`;
 }
 function jornDateHTML(iso,seasonId){
   const s=seasonId?state.seasons.find(z=>z.id===seasonId):null;const R=s?seaRange(s):null;
@@ -1431,7 +1510,7 @@ function splitTrainPhase(ph,depth){
     next={id:uid(),title:'Temporada '+((+last.temporada)+1),estat:'Propera',temporada:(+last.temporada)+1,divisio:'',jornada:1,dataJornada:_iso(D.nextStart),competicio:''};
     state.seasons.push(next);}
   const nr=seaRange(next);const nStart=nr?_iso(nr.start):next.dataJornada;
-  const cont={id:uid(),kind:'train',trainType:ph.trainType,setmanes:remaining,date:nStart,alert:0};
+  const cont={id:uid(),kind:'train',trainType:ph.trainType,setmanes:remaining,date:nStart,alert:0,int:ph.int,sta:ph.sta};
   state.timeline.push(cont);
   splitTrainPhase(cont,depth+1);
 }
@@ -1441,11 +1520,13 @@ function editTrain(id){const x=id?state.timeline.find(i=>i.id===id):{kind:'train
     {k:'setmanes',lab:'Setmanes',type:'select',opts:wkOpts()},
     {k:'jornada',lab:'Jornada d\'inici (opcional · calcula la data)',type:'select',opts:jornOpts()},
     {k:'date',lab:'Data d\'inici',type:'date'},
+    {k:'int',lab:'Intensitat d\'aquesta fase',type:'select',opts:[['','La general (Personal)'],...INT_OPTS]},
+    {k:'sta',lab:'Resistència d\'aquesta fase',type:'select',opts:[['','La general (Personal)'],...STA_OPTS.filter(o=>o[0]!=='auto')]},
     {k:'alert',lab:'Avís',type:'select',opts:ALERT_OPTS}
-  ],{trainType:x.trainType,setmanes:x.setmanes,jornada:'',date:x.date,alert:String(x.alert||0)},async(o)=>{
+  ],{trainType:x.trainType,setmanes:x.setmanes,jornada:'',date:x.date,int:x.int==null?'':String(x.int),sta:x.sta==null?'':String(x.sta),alert:String(x.alert||0)},async(o)=>{const ex={int:o.int===''?null:+o.int,sta:o.sta===''?null:+o.sta};
     let ph;const date=o.jornada?jornToDate(o.jornada):o.date;
-    if(id){ph=state.timeline.find(i=>i.id===id);Object.assign(ph,{kind:'train',trainType:o.trainType,setmanes:+o.setmanes,date:date,alert:+o.alert});}
-    else{ph={id:uid(),kind:'train',trainType:o.trainType,setmanes:+o.setmanes,date:date,alert:+o.alert};state.timeline.push(ph);}
+    if(id){ph=state.timeline.find(i=>i.id===id);Object.assign(ph,{kind:'train',trainType:o.trainType,setmanes:+o.setmanes,date:date,alert:+o.alert},ex);}
+    else{ph=Object.assign({id:uid(),kind:'train',trainType:o.trainType,setmanes:+o.setmanes,date:date,alert:+o.alert},ex);state.timeline.push(ph);}
     splitTrainPhase(ph);
     await save();renderLinia();
   });}
@@ -1490,7 +1571,10 @@ const LVLNAME=['inexistent','desastrós','horrible','pobre','dèbil','insuficien
 function baseWeeks(level){return 0.71*Math.pow(1.18,Math.max(0,level));}
 function ageMult(a){a=Math.max(17,a);return 1+0.05*(a-17)+0.02*Math.pow(Math.max(0,a-23),2);}
 function coachMult(){const c=state.coach||{};const tr=+c.trainer||5,a1=+c.a1||0,a2=+c.a2||0;const score=tr+0.4*(a1+a2);return (5+0.4*10)/Math.max(1,score);}
-function editCoach(){const c=state.coach||{trainer:5,a1:5,a2:5};openSheet('Personal · entrenador i assistents',[{k:'trainer',lab:'Entrenador (cons)',type:'select',opts:coneOpts(1,5)},{k:'a1',lab:'Assistent 1 (cons)',type:'select',opts:coneOpts(0,5)},{k:'a2',lab:'Assistent 2 (cons)',type:'select',opts:coneOpts(0,5)}],{trainer:c.trainer,a1:c.a1,a2:c.a2},async(o)=>{state.coach={trainer:+o.trainer||5,a1:+o.a1||0,a2:+o.a2||0};await save();});}
+function editCoach(){const c=state.coach||{trainer:5,a1:5,a2:5};openSheet('Personal · entrenador i assistents',[{k:'trainer',lab:'Entrenador (cons)',type:'select',opts:coneOpts(1,5)},{k:'a1',lab:'Assistent 1 (cons)',type:'select',opts:coneOpts(0,5)},{k:'a2',lab:'Assistent 2 (cons)',type:'select',opts:coneOpts(0,5)},{k:'int',lab:'Intensitat d\'entrenament (general)',type:'select',opts:INT_OPTS},{k:'sta',lab:'Resistència (general)',type:'select',opts:STA_OPTS}],{trainer:c.trainer,a1:c.a1,a2:c.a2,int:String(c.int||100),sta:String(c.sta==null||c.sta===''?'auto':c.sta)},async(o)=>{state.coach={trainer:+o.trainer||5,a1:+o.a1||0,a2:+o.a2||0,int:+o.int||100,sta:o.sta==='auto'?'auto':+o.sta};await save();try{renderLinia();}catch(e){}});}
+const INT_OPTS=[100,95,90,85,80,75,70,60,50].map(v=>[String(v),v+'%']);
+const STA_OPTS=[['auto','Auto · 10% fins als 27, 15% des dels 28'],...[5,10,15,20,25,30,40,50].map(v=>[String(v),v+'%'])];
+function phSetTag(x){const t=[];if(x.int!=null&&x.int!=='')t.push('int. '+x.int+'%');if(x.sta!=null&&x.sta!=='')t.push('resist. '+x.sta+'%');return t.length?' · '+t.join(' · '):'';}
 function parseAge(e){const m=(''+ (e||'')).match(/\d+/);return m?+m[0]:20;}
 function parseAgeYD(e){e=''+(e||'');const my=e.match(/(\d+)\s*(?:a|any)/i);const md=e.match(/(\d+)\s*(?:d|die)/i);return {Y:my?+my[1]:20,D:md?+md[1]:0};}
 function ageAtISO(edat,iso){const{Y,D}=parseAgeYD(edat);const today=new Date();today.setHours(12,0,0,0);const days=Math.max(0,Math.round((new Date(iso+'T12:00:00')-today)/864e5));const t=Y*112+D+days;return Math.floor(t/112)+'a '+(t%112)+'d';}
@@ -1498,12 +1582,32 @@ function playerRateInPhase(pl,ph){let rate=0;if(!ph.lineups)return 0;['lliga','c
 /* ===== v11-15 · Progrés dins del nivell i lesions ===== */
 // «25-11-2026» (CSV de Hattrick) o «2026-11-25» → ISO
 function htDateISO(s){s=(s||'').trim();let m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');m=s.match(/^\d{4}-\d{2}-\d{2}/);return m?m[0]:'';}
-function trainFactor(lvl,key,ageNow,rate){return baseWeeks(lvl)*(SKILL_MULT[key]||1)*ageMult(ageNow)*(rate===50?2:1)*coachMult();}
+// v11-20 · Model d'entrenament de Schum (recerca de la comunitat, el mateix que fan servir hattrickportal i HT Toolbox).
+// Guany setmanal = f(nivell) · K(habilitat) · entrenador · assistents · (1 − resistència: 10% fins als 27 anys, 15% des dels 28) · 54/(edat+37) − pèrdua per nivell alt.
+// Quadra amb la taula oficial de la wiki (17 anys, de notable a excel·lent): porteria 3 setm., extrem 3, anotació 4, creativitat 4, passades 4, defensa 5, pilota aturada 1.
+const HT_K={por:.051,def:.0288,cre:.0336,ext:.048,pas:.036,ano:.0324,pa:.147};
+const HT_COACH={5:1,4:.92,3:.8324,2:.7343,1:.7343};
+const HT_OLD={31:[31e-5,-.00434],32:[.00118,-.01625],33:[.00264,-.03551],34:[.00468,-.06086],35:[.00732,-.09104],36:[.01066,-.12554],37:[.0146,-.16021]};
+function htLvlF(t){return t<8?16.289*Math.exp(-.1396*t):54.676/t-1.438;}
+function htDrop(t,y){const e=t>=21?t+.39:t,n=t>=14?6111e-9*e**3+808e-6*e**2-.026017*e+.192775:0;const si=HT_OLD[Math.min(y,37)]||[0,0];const o=Math.round(t)+(t>=20?1:0);return Math.max(0,n+si[0]*o+si[1]+(si[0]!==0&&t>=14?.0012:0));}
+function htStaffK(){const c=state.coach||{};const tr=Math.max(1,Math.min(5,Math.round(+c.trainer||5)));return (HT_COACH[tr]||1)*(1+0.035*Math.min(10,(+c.a1||0)+(+c.a2||0)));}
+// Calibratge amb el planificador de Hattrick (16/12/2026, 239 pujades de Defensa, Creativitat, Extrem i Passades, 21–33 anys):
+// Hattrick fa anar l'entrenament una mica més ràpid als joves i més lent als grans que Schum → ×(1,03 − 0,018·(edat−25)). Error per franja i habilitat ±2%.
+// Per sota dels 21 no hi ha dades: es torna gradualment a 1 als 17 (on Schum ja quadra amb la taula de la wiki).
+function htAgeCal(y){const c21=1.03-0.018*(21-25);if(y<21)return 1+(c21-1)*Math.max(0,y-17)/4;return Math.max(0.85,1.03-0.018*(y-25));}
+// Intensitat i resistència: la fase mana; si no en té, el valor general de Personal; si no, 100% i resistència «auto» (10% fins als 27, 15% des dels 28)
+function htInt(ph){const v=ph&&ph.int!=null&&ph.int!==''?+ph.int:+((state.coach||{}).int||100);return Math.max(0,Math.min(100,v||100))/100;}
+function htSta(ph,y){let v=ph&&ph.sta!=null&&ph.sta!==''?ph.sta:(state.coach||{}).sta;if(v==null||v===''||v==='auto')v=y<28?10:15;return Math.max(0,Math.min(100,+v))/100;}
+// Setmanes per pujar UN nivell des de «lvl» (a la meitat del nivell), a l'edat indicada (anys Hattrick amb decimals), al 100% o 50%, i amb la fase (opcional)
+function trainFactor(lvl,key,ageNow,rate,ph){const t=Math.max(0,lvl-0.5),y=Math.floor(Math.max(17,ageNow));
+  const g=Math.min(1,htLvlF(t)*(HT_K[key]||.0324)*htStaffK()*(1-htSta(ph,y))*54/(y+37))*htAgeCal(y)*htInt(ph)*(rate===50?0.5:1);
+  return 1/Math.max(0.004,g-htDrop(t,y));}
+
 // Setmana sense partit segons les importacions: la primera foto feta després d'acabar la setmana diu que l'últim partit és d'abans que comencés.
 function htMissedWeek(H,dw){const st=_iso(dw),end=_iso(_add(dw,7));const s=H.find(e=>e.d>=end&&e.u);return !!(s&&s.u<st);}
 // Progrés estimat dins del nivell actual: setmanes entrenades (segons les fases) des de l'última pujada vista
 // (o des de la primera importació), sense les setmanes en què no ha jugat. És un mínim: mai arriba a 1.
-function htProgSeed(pl,today){
+function htProgSeed0(pl,today){
   const out={};const H=(pl.htHist||[]).filter(e=>e&&e.d&&e.sk).slice().sort((a,b)=>a.d.localeCompare(b.d));if(!H.length)return out;
   const last=H[H.length-1];const age0=parseAge(pl.edat);
   const phases=(state.timeline||[]).filter(x=>x.kind==='train'&&x.trainType&&x.setmanes&&x.date);
@@ -1512,8 +1616,8 @@ function htProgSeed(pl,today){
     let i=H.length-1;while(i>0&&+H[i-1].sk[k]===lv)i--;
     const from=H[i].d;let prog=0;
     phases.forEach(ph=>{if(TRAIN_SKILL[ph.trainType]!==k)return;const rate=playerRateInPhase(pl,ph);if(!(rate>0))return;const ps=_sat(ph.date);
-      for(let w=0;w<(+ph.setmanes||0);w++){const dw=_add(ps,w*7);if(_iso(dw)<from||dw>=today||htMissedWeek(H,dw))continue;
-        prog+=1/trainFactor(lv,k,age0+((dw-today)/6048e5)/16,rate);}});
+      for(let w=0;w<(+ph.setmanes||0);w++){const dw=_add(ps,w*7);if(_iso(dw)<from||_add(dw,5)>=today||htMissedWeek(H,dw))continue;
+        prog+=1/trainFactor(lv,k,age0+((dw-today)/6048e5)/16,rate,ph);}});
     if(prog>0)out[k]=Math.min(prog,0.9);});
   return out;}
 // Lesió segons l'última importació: data fins a la qual no entrena
@@ -1535,10 +1639,10 @@ function projectPlayer(pl,fromISO,toISO){
     const wks=+ph.setmanes||0;const key=TRAIN_SKILL[ph.trainType];const rate=playerRateInPhase(pl,ph);const ps=_sat(ph.date);
     for(let w=0;w<wks;w++){
       const dw=_add(ps,w*7);
-      if(dw<lo||(hi&&dw>=hi))continue;
+      if(_add(dw,5)<lo||(hi&&dw>=hi))continue;
       if(key&&rate>0&&sk[key]&&!(injEnd&&dw<injEnd)){
         const ageNow=age0+((dw-today)/6048e5)/16;
-        const bw=trainFactor(sk[key].lvl,key,ageNow,rate);
+        const bw=trainFactor(sk[key].lvl,key,ageNow,rate,ph);
         sk[key].prog+=1/bw;
         while(sk[key].prog>=1&&sk[key].lvl<20){sk[key].lvl++;sk[key].prog-=1;}
         if(sk[key].lvl>=20)sk[key].prog=Math.min(sk[key].prog,0.999);
@@ -1594,19 +1698,19 @@ function openStats(id,seasonId,mode,sid,role){
   document.getElementById('ov').classList.add('on');
 }
 function openProjection(id,seasonId){openStats(id,seasonId,'plan');}
-function renderCurves(){
+function renderCurves(){try{renderSel();}catch(e){console.error(e);}
   const el=document.getElementById('curves');if(!el)return;
-  const skills=[['cre','Creativitat','#86c34a'],['def','Defensa','#46b4cf'],['por','Porteria','#e4ab3d'],['ext','Extrem','#ab7ecb']];
-  const L0=8,L1=20,W=300,H=170,maxY=28;
+  const skills=[['def','Defensa','#46b4cf'],['ano','Anotació','#d15840'],['cre','Creativitat','#86c34a'],['pas','Passades','#1c6fd1'],['ext','Extrem','#ab7ecb'],['por','Porteria','#e4ab3d'],['pa','Pilota at.','#7d94a0']];
+  const L0=8,L1=20,W=300,H=170,maxY=30;
   const xw=l=>(l-L0)/(L1-L0)*W, yw=w=>H-Math.min(1,w/maxY)*H;
   let polys='';
-  skills.forEach(([k,,col])=>{const pts=[];for(let l=L0;l<=L1;l++){const w=baseWeeks(l)*(SKILL_MULT[k]||1);pts.push(xw(l).toFixed(1)+','+yw(w).toFixed(1));}polys+=`<polyline fill="none" stroke="${col}" stroke-width="2.5" points="${pts.join(' ')}"/>`;});
+  skills.forEach(([k,,col])=>{const pts=[];for(let l=L0;l<=L1;l++){const w=trainFactor(l,k,17,100);pts.push(xw(l).toFixed(1)+','+yw(w).toFixed(1));}polys+=`<polyline fill="none" stroke="${col}" stroke-width="2.5" points="${pts.join(' ')}"/>`;});
   const legend=skills.map(([,nm,col])=>`<span class="lg"><span class="dot" style="background:${col}"></span>${nm}</span>`).join('');
   el.innerHTML=`<div class="sec-head" style="margin-bottom:6px"><h2 style="font-size:16px">Corbes d'entrenament</h2></div>
     <div class="curve-card"><div class="curve-legend">${legend}</div>
       <div class="curve-wrap"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${polys}</svg><span class="cy" style="top:0">${maxY}s</span><span class="cy" style="top:50%">${Math.round(maxY/2)}s</span><span class="cy" style="bottom:0">0</span></div>
       <div class="curve-x"><span>nivell 8</span><span>14</span><span>20</span></div>
-      <div class="curve-note">Setmanes per pujar cada nivell (jugador jove, coaching màxim). Com més amunt, més lent d'entrenar. Calibrat amb les teves dades reals: Extrem i Porteria ràpides, Creativitat mitjana, Defensa la més lenta.</div></div>`;
+      <div class="curve-note">Setmanes per pujar cada nivell (17 anys, al 100%, resistència 10%, amb el teu entrenador i assistents; des dels 28 anys es compta resistència 15%). Fórmula de Schum: Pilota aturada la més ràpida de molt, després Porteria i Extrem, Passades, Creativitat i Anotació, i Defensa la més lenta. Com més gran el jugador, més lent (×54/(edat+37)).</div></div>`;
 }
 
 /* ===== v11-13 · Connexió amb Hattrick (CHPP) via Supabase Edge Function ===== */
@@ -1844,14 +1948,15 @@ function nextUps(pl){
   (state.timeline||[]).filter(x=>x.kind==='train'&&x.trainType&&x.setmanes&&x.date).sort((a,b)=>a.date.localeCompare(b.date)).forEach(ph=>{
     const key=TRAIN_SKILL[ph.trainType];const rate=playerRateInPhase(pl,ph);if(!key||!(rate>0)||!sk[key]||done[key])return;
     const ps=_sat(ph.date);
-    for(let w=0;w<(+ph.setmanes||0);w++){const dw=_add(ps,w*7);if(dw<today||(injEnd&&dw<injEnd))continue;
+    for(let w=0;w<(+ph.setmanes||0);w++){const dw=_add(ps,w*7);if(_add(dw,5)<today||(injEnd&&dw<injEnd))continue;
       if(sk[key].lvl>=20)break;
-      sk[key].prog+=1/trainFactor(sk[key].lvl,key,age0+((dw-today)/6048e5)/16,rate);
-      if(sk[key].prog>=1){out.push({k:key,from:sk[key].lvl,d:_add(dw,6),pct:Math.round((seed[key]||0)*100),rate});done[key]=1;break;}}});
+      sk[key].prog+=1/trainFactor(sk[key].lvl,key,age0+((dw-today)/6048e5)/16,rate,ph);
+      if(sk[key].prog>=1){out.push({k:key,from:sk[key].lvl,d:_add(dw,5),pct:Math.round((seed[key]||0)*100),ht:htLeftNow(pl,key,today),rate});done[key]=1;break;}}});
   return out.sort((a,b)=>a.d-b.d);}
 function nextUpsHTML(pl){let a=[];try{a=nextUps(pl);}catch(e){}
-  if(!a.length)return '';
-  return '<div class="pj-next"><div class="pj-next-h">Properes pujades (estimació)</div>'+a.map(u=>'<div class="pj-next-r"><b>'+SKILL_LAB[u.k]+'</b> '+u.from+' → '+(u.from+1)+' · cap al '+_fmt(u.d)+' <span>'+(u.pct?'· '+u.pct+'% fet ':'')+'· entrena al '+u.rate+'%</span></div>').join('')+'</div>';}
+  const bt='<button class="mini" style="margin-top:6px" onclick="htLeftEdit()">⏱ Falten setmanes (Hattrick)</button>';
+  if(!a.length)return '<div class="pj-next">'+bt+'</div>';
+  return '<div class="pj-next"><div class="pj-next-h">Properes pujades (estimació)</div>'+a.map(u=>'<div class="pj-next-r"><b>'+SKILL_LAB[u.k]+'</b> '+u.from+' → '+(u.from+1)+' · cap al '+_fmt(u.d)+' <span>'+(u.ht!=null?'· segons Hattrick ':(u.pct?'· '+u.pct+'% fet ':''))+'· entrena al '+u.rate+'%</span></div>').join('')+bt+'</div>';}
 // Camp: mantenir premut un jugador i arrossegar-lo a una altra casella (intercanvia o mou)
 function moveSlot(a,b){const s=curOwner();if(!s)return;const lu=ensureLineups(s)[pitMatch];const A=lu.slots[a],B=lu.slots[b];if(!A||a===b)return;
   if(a==="POR"&&!B&&outfieldN(lu)>=10){setSyncStatus("Ja hi ha 10 jugadors de camp","err");return;}if(B){lu.slots[b]=A;lu.slots[a]=B;}else{lu.slots[b]=A;delete lu.slots[a];}
@@ -2033,6 +2138,204 @@ function dismissAviso(id){if(id==='htrem')return snoozeHt();const x=(state.timel
   const f=()=>{cn.textContent=(sv.style.display==='none')?'Tanca':'Cancel·la';};
   new MutationObserver(f).observe(ov,{attributes:true,attributeFilter:['class']});
   new MutationObserver(f).observe(sv,{attributes:true,attributeFilter:['style']});})();
+/* ---------- v11-20: «falten N setmanes» copiat de l'Estimació de l'entrenament de Hattrick ---------- */
+// pl.htLeft[k] = {lv: nivell quan es va apuntar, w: setmanes que faltaven, d: data ISO}
+// Cada dijous d'entrenament passat des d'aquella data en resta una. Si el nivell ja ha canviat, no es fa servir.
+function htThuSince(fromISO,today){let n=0;const d=new Date(fromISO+'T12:00:00');d.setDate(d.getDate()+1);
+  while(d<today){if(d.getDay()===4&&_iso(d)<_iso(today))n++;d.setDate(d.getDate()+1);}return n;}
+function htLeftNow(pl,k,today){const e=(pl.htLeft||{})[k];if(!e||!(+e.w>=0))return null;if(+e.lv!==+(pl[k]||0))return null;
+  today=today||(()=>{const t=new Date();t.setHours(12,0,0,0);return t;})();return Math.max(0,+e.w-htThuSince(e.d,today));}
+function htProgSeed(pl,today){const out=htProgSeed0(pl,today)||{};
+  SKILL_ORDER.forEach(k=>{const r=htLeftNow(pl,k,today);if(r==null)return;
+    const full=trainFactor(+(pl[k]||0),k,parseAge(pl.edat),100);out[k]=Math.max(0,Math.min(0.999,1-r/full+1e-6));});
+  return out;}
+// Habilitat que s'entrena avui segons les fases del pla
+function htSkillToday(){const t=new Date();t.setHours(12,0,0,0);const ti=_iso(t);
+  const ph=(state.timeline||[]).filter(x=>x.kind==='train'&&x.trainType&&x.setmanes&&x.date).find(x=>x.date<=ti&&_iso(_add(new Date(x.date+'T12:00:00'),(+x.setmanes)*7))>ti);
+  return ph?TRAIN_SKILL[ph.trainType]:'def';}
+// Entrada de tota la plantilla de cop, com surt a la pantalla de Hattrick
+function htLeftEdit(k){k=k||htSkillToday();const today=new Date();today.setHours(12,0,0,0);
+  const pls=(state.players||[]).filter(p=>!p.planned&&p.htSync).sort((a,b)=>String(a.nom).localeCompare(String(b.nom)));
+  const o={sk:k};const opts=[['','—']].concat(Array.from({length:21},(_,i)=>[String(i),i+(i===1?' setmana':' setmanes')]));
+  pls.forEach(p=>{const r=htLeftNow(p,k,today);o['p_'+p.id]=r==null?'':String(r);});
+  const fields=[{k:'sk',lab:'Habilitat que entrenes',type:'select',opts:SKILL_ORDER.map(x=>[x,SKILL_LAB[x]])}]
+    .concat(pls.map(p=>({k:'p_'+p.id,lab:p.nom+' · '+(SKILL_LAB[k]||k)+' '+(+(p[k]||0)),type:'select',opts})));
+  openSheet('Falten setmanes (Hattrick)',fields,o,async(r)=>{
+    if(r.sk!==k){setTimeout(()=>htLeftEdit(r.sk),350);return;}
+    const d=_iso(today);pls.forEach(p=>{const v=r['p_'+p.id];p.htLeft=p.htLeft||{};
+      if(v===''||v==null)delete p.htLeft[k];else p.htLeft[k]={lv:+(p[k]||0),w:+v,d};});
+    await save();render();});
+  const b=document.getElementById('sheet-body');if(b)b.insertAdjacentHTML('afterbegin','<div class="pj-tag" style="margin-bottom:8px">Copia-ho de Hattrick › Entrenament › <b>Estimació de l\'entrenament</b> («Entr. complet»). Cada dijous se\'n resta una sola, i quan el jugador puja de nivell deixa de comptar. Si canvies d\'habilitat a dalt i desas, s\'obre la llista d\'aquella habilitat.</div>');}
+
+/* ===== v11-20 · Objectius de selecció (U-20 i Absoluta, pla de la selecció espanyola) ===== */
+const SEL_POS=[['POR','Porter'],['DC','Central'],['LAT','Lateral'],['MI','Migcampista'],['EXT','Extrem'],['DAV','Davanter'],['DAVD','Davanter defensiu']];
+const SEL_DEF={
+ u20:{POR:{por:15,def:5,pa:4},DC:{def:15,cre:6,pas:4},LAT:{def:15,ext:6,pas:4,cre:4,esp:'Joc aeri'},MI:{cre:15,def:8,pas:5},EXT:{ext:15,cre:11,pas:5,def:4},DAV:{ano:15,ext:9,pas:6,cre:5},DAVD:{cre:15,ext:9,pas:7,ano:5}},
+ abs:{POR:{por:19,def:15,pa:19},DC:{def:17,cre:15,pas:8,pa:10},LAT:{def:17,ext:15,pas:9,cre:9,pa:10,esp:'Joc aeri'},MI:{cre:18,pas:13,def:11,ano:6,pa:10},EXT:{ext:18,cre:16,def:10,pas:9,ano:7,pa:10,esp:'Anot. 7 si Ràpid/Imprev.'},DAV:{ano:18,pas:13,cre:12,ext:9,pa:10},DAVD:{pas:15,cre:15,ano:14,ext:9,pa:10}}};
+const SEL_TAB={u20:'U-20',abs:'Absoluta'};
+const SEL_COL={por:'#e4ab3d',def:'#2e9fc0',cre:'#5a9a34',ext:'#9a63c4',pas:'#1c6fd1',ano:'#d15840',pa:'#7d94a0'};
+const SEL_AB={por:'POR',def:'DEF',cre:'CRE',ext:'EXT',pas:'PAS',ano:'ANO',pa:'PA'};
+// Ordre d'entrenament del pla espanyol (ABS España, 2018) per a la simulació: [habilitat, nivell]
+const SEL_STEPS={POR:[['por',15],['def',15],['pa',15],['por',19],['pa',19]],DC:[['def',15],['cre',15],['pas',8],['pa',10],['def',18]],LAT:[['def',15],['ext',15],['cre',9],['pas',9],['pa',10],['def',17]],
+ MI:[['cre',15],['def',11],['pas',13],['ano',6],['pa',10],['cre',18]],EXT:[['ext',15],['cre',15],['def',10],['pas',9],['pa',10],['ext',18],['cre',17],['ano',7]],
+ DAV:[['ano',15],['ext',9],['pas',13],['cre',12],['pa',10],['ano',18]],DAVD:[['cre',15],['ext',9],['pas',15],['ano',14],['pa',10],['pas',16]]};
+let selTab='u20',selPid='',selSim=false;
+try{const o=JSON.parse(localStorage.getItem('ht_sel')||'{}');if(o.t&&SEL_TAB[o.t])selTab=o.t;if(o.p)selPid=o.p;selSim=!!o.s;}catch(e){}
+function selForeign(pl){const n=(pl.nacionalitat||'').trim();return (n&&!/espany|españa|spain/i.test(n))?n:'';}
+function selKeep(){try{localStorage.setItem('ht_sel',JSON.stringify({t:selTab,p:selPid,s:selSim?1:0}));}catch(e){}}
+function selToggleSim(pid,t,pos){selSim=!selSim;selKeep();selOpen(pid,t,pos);}
+// Passos de la simulació: primer l'ordre del pla espanyol (topat a l'objectiu de la taula), després el que encara falti
+function selSimSteps(t,pos,tg){const out=[];(t==='abs'?(SEL_STEPS[pos]||[]):[]).forEach(([k,l])=>{if(+tg[k]>0)out.push([k,Math.min(l,+tg[k])]);});
+  selSkills(tg).forEach(k=>out.push([k,+tg[k]]));return out;}
+// Després de l'última fase del Club (o des d'avui), entrena al 100% una habilitat rere l'altra fins a la data límit. No toca res del Club.
+function selSimRun(pl,t,pos,P){if(!P.base)return null;const tg=selTarget(t,pos);const today=new Date();today.setHours(12,0,0,0);
+  const sk={};SKILL_ORDER.forEach(k=>{sk[k]={lvl:P.base.sk[k].lvl,prog:P.base.sk[k].prog||0};});
+  const cl=()=>{const o={};SKILL_ORDER.forEach(k=>{o[k]={lvl:sk[k].lvl,prog:sk[k].prog};});return o;};
+  const dd=x=>Math.min(P.c.days,Math.round((x-today)/864e5));
+  const age0=parseAge(pl.edat);const steps=selSimSteps(t,pos,tg).map(s=>({k:s[0],aim:s[1]}));
+  const samples=[{d:dd(P.simStart),sk:cl()}];let i=0,done=null;
+  for(let w=0;;w++){const dw=_add(P.simStart,w*7);if(dw>=P.c.d)break;
+    while(i<steps.length&&(sk[steps[i].k].lvl>=steps[i].aim||sk[steps[i].k].lvl>=20))i++;
+    if(i>=steps.length){done=dw;break;}
+    const s=steps[i];if(!s.st){s.st=dw;s.from=sk[s.k].lvl;}
+    sk[s.k].prog+=1/trainFactor(sk[s.k].lvl,s.k,age0+((dw-today)/6048e5)/16,100);
+    while(sk[s.k].prog>=1&&sk[s.k].lvl<20){sk[s.k].lvl++;sk[s.k].prog-=1;}
+    if(sk[s.k].lvl>=s.aim)s.en=_add(dw,7);
+    samples.push({d:dd(_add(dw,7)),sk:cl()});}
+  steps.forEach(s=>{s.to=sk[s.k].lvl;});
+  return {sk,samples,steps:steps.filter(s=>s.st),start:P.simStart,done,d0:dd(P.simStart)};}
+function selPosName(p){const a=SEL_POS.find(x=>x[0]===p);return a?a[1]:p;}
+function selPosAb(p){return p==='DAVD'?'DAV·D':p;}
+function selTarget(t,pos){const o=state.selTargets&&state.selTargets[t]&&state.selTargets[t][pos];return o||SEL_DEF[t][pos];}
+function selSkills(tg){return SKILL_ORDER.filter(k=>+tg[k]>0).sort((a,b)=>(+tg[b])-(+tg[a]));}
+function selMissNow(pl,tg){return selSkills(tg).reduce((s,k)=>s+Math.max(0,(+tg[k])-(+(pl[k]||0))),0);}
+function selBestPos(pl,t){let b='EXT',m=1e9;SEL_POS.forEach(([p])=>{const tg=selTarget(t,p);const tot=selSkills(tg).reduce((s,k)=>s+(+tg[k]),0);const n=selMissNow(pl,tg)/Math.max(1,tot);if(n<m){m=n;b=p;}});return b;}
+// Data límit: U-20 = menors de 21 anys (fins a 20a 111d); Absoluta = 28 anys (edat del pla de la selecció espanyola)
+function selCut(pl,t){const {Y,D}=parseAgeYD(pl.edat);const now=Y*112+D;const lim=t==='u20'?21*112-1:28*112;const days=lim-now;
+  const today=new Date();today.setHours(12,0,0,0);
+  if(days<=0)return {out:t==='u20',days:0,age:pl.edat||'',d:today,iso:_iso(today)};
+  const d=_add(today,days);return {days,age:Math.floor(lim/112)+'a '+(lim%112)+'d',d,iso:_iso(d)};}
+function selPlanEnd(){let e='';(state.timeline||[]).forEach(x=>{if(x.kind==='train'&&x.date&&x.setmanes){const z=_iso(_add(_sat(x.date),(+x.setmanes)*7));if(z>e)e=z;}});return e;}
+function selWeeksTo(k,lvl,prog,target,age){let w=0,l=lvl,p=prog;while(l<target&&l<20){w+=(1-p)*trainFactor(l,k,age,100);p=0;l++;}return Math.ceil(w);}
+function selProj(pl,t){const c=selCut(pl,t);const P={c,pr:c.days>0?projectPlayer(pl,'',c.iso):null};
+  if(c.days>0){const today=new Date();today.setHours(12,0,0,0);const pe=selPlanEnd();let st=today;if(pe&&_sat(pe)>today)st=_sat(pe);
+    if(st<c.d){P.simStart=st;P.base=projectPlayer(pl,'',_iso(st));}}
+  return P;}
+function selEval(pl,t,pos,P){P=P||selProj(pl,t);const tg=selTarget(t,pos);const c=P.c;const ks=selSkills(tg);
+  const ageMid=parseAge(pl.edat)+c.days/224;const S=selSim?selSimRun(pl,t,pos,P):null;
+  const rows=ks.map(k=>{const now=+(pl[k]||0);const s=S?S.sk[k]:(P.pr?P.pr.sk[k]:{lvl:now,prog:0});const miss=Math.max(0,(+tg[k])-s.lvl);
+    return {k,now,proj:s.lvl,prog:s.prog||0,tg:+tg[k],miss,wk:miss?selWeeksTo(k,s.lvl,s.prog||0,+tg[k],ageMid):0};});
+  const nMiss=rows.filter(r=>r.miss).length,sum=rows.reduce((a,r)=>a+r.miss,0);
+  const st=c.out?'out':(nMiss===0?'ok':(nMiss===1&&sum<=2?'near':'far'));
+  return {tg,c,rows,st,sum,nMiss,pr:P.pr,S};}
+const SEL_STC={ok:'#3f9a3a',near:'#d39a1c',far:'#d15840',out:'#8a979e'};
+
+/* --- Referència: la taula --- */
+function renderSel(){const el=document.getElementById('seleccio');if(!el)return;
+  let pl=selPid?state.players.find(p=>p.id===selPid):null;if(selPid&&!pl){selPid='';selKeep();}
+  const t=selTab;
+  let h='<div class="sec-head" style="margin-bottom:6px"><h2 style="font-size:16px">Objectius de selecció</h2><button class="add" onclick="selPick()">📊 Compara jugador</button></div>';
+  h+='<div class="sel-seg">'+Object.keys(SEL_TAB).map(k=>'<button class="'+(t===k?'on':'')+'" onclick="selSetTab(\''+k+'\')">'+SEL_TAB[k]+'</button>').join('')+'</div>';
+  if(pl)h+='<div class="sel-who">Comparant amb <b>'+esc(pl.nom)+'</b> · '+esc(pl.edat||'')+(selForeign(pl)?' · <span style="color:#d15840">'+esc(selForeign(pl))+'</span>':'')+'<button onclick="selOpen(\''+pl.id+'\')">Camí ›</button><button class="x" onclick="selClear()" title="Treu la comparació">✕</button></div>';
+  h+='<div class="sel-card"><table class="sel-tb"><thead><tr><th></th>'+SKILL_ORDER.map(k=>'<th>'+SEL_AB[k]+'</th>').join('')+'</tr></thead><tbody>';
+  if(pl)h+='<tr class="me"><td class="p"><b>'+esc((pl.nom||'?').split(' ')[0])+'</b><small>ara</small></td>'+SKILL_ORDER.map(k=>'<td>'+(+(pl[k]||0)||'<span class="z">·</span>')+'</td>').join('')+'</tr>';
+  SEL_POS.forEach(([p])=>{const tg=selTarget(t,p);const ks=selSkills(tg);const main=ks[0];
+    let sub=tg.esp?esc(tg.esp):'';
+    if(pl){const m=selMissNow(pl,tg);sub='<span style="color:'+(m===0?SEL_STC.ok:(m<=2?SEL_STC.near:SEL_STC.far))+'">'+(m?'falten '+m:'✓ hi és')+'</span>';}
+    h+='<tr class="r" onclick="selRow(\''+p+'\')"><td class="p"><b>'+selPosAb(p)+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</td>'+SKILL_ORDER.map(k=>{const v=+tg[k]||0;if(!v)return '<td><span class="z">·</span></td>';
+      let c='';if(pl){const n=+(pl[k]||0);const d=v-n;c='<i class="c" style="color:'+(d<=0?SEL_STC.ok:(d<=2?SEL_STC.near:SEL_STC.far))+'">'+(d<=0?'✓':'−'+d)+'</i>';}
+      return '<td><span class="'+(k===main?'mn':'')+'">'+v+'</span>'+c+'</td>';}).join('')+'</tr>';});
+  h+='</tbody></table>';
+  h+='<div class="sel-note">'+(t==='u20'?'<b>U-20</b> · fins als 20 anys i 111 dies. Estimació a partir del pla de la selecció espanyola (ABS España, 2018): la principal a 15 cap als 20 anys. ':'<b>Absoluta</b> · pla de la selecció espanyola (ABS España, 2018), nivells cap als 28 anys. ')
+    +(pl?'Colors: el que té <b>ara</b> contra l’objectiu. Toca una posició per veure’n el camí amb el teu pla.':'Toca una posició per editar-ne els nivells.')+'</div></div>';
+  el.innerHTML=h;}
+function selSetTab(t){selTab=t;selKeep();renderSel();}
+function selClear(){selPid='';selKeep();renderSel();}
+function selRow(p){if(selPid&&state.players.some(x=>x.id===selPid))return selOpen(selPid,selTab,p);selEdit(selTab,p);}
+function selPick(){const L=state.players.filter(p=>SKILL_ORDER.some(k=>+p[k]>0)).slice().sort((a,b)=>{const A=parseAgeYD(a.edat),B=parseAgeYD(b.edat);return (A.Y*112+A.D)-(B.Y*112+B.D);});
+  if(!L.length)return setSyncStatus('No hi ha jugadors amb habilitats','err');
+  openMenu('Compara jugador',L.map(p=>({ic:p.planned?'🔷':'👤',lab:p.nom||'?',sub:(selForeign(p)?'🌍 '+selForeign(p)+' · ':'')+(p.edat||'')+' · '+SKILL_ORDER.filter(k=>+p[k]>0).sort((a,b)=>p[b]-p[a]).slice(0,3).map(k=>SEL_AB[k]+' '+p[k]).join(' · '),fn:()=>{selPid=p.id;selKeep();renderSel();selOpen(p.id);}})));}
+function selEdit(t,p){const tg=selTarget(t,p);const o={esp:tg.esp||'',reset:''};SKILL_ORDER.forEach(k=>{o[k]=String(+tg[k]||'');});
+  const fields=SKILL_ORDER.map(k=>({k,lab:SKILL_LAB[k],type:'select',opts:skillOpts(0,20)})).concat([{k:'esp',lab:'Especialitat (text lliure)'}]);
+  const custom=!!(state.selTargets&&state.selTargets[t]&&state.selTargets[t][p]);
+  if(custom)fields.push({k:'reset',lab:'Tornar als valors per defecte',type:'select',opts:[['','No, desa els meus'],['1','Sí, torna als valors per defecte']]});
+  openSheet(SEL_TAB[t]+' · '+selPosName(p),fields,o,async(r)=>{state.selTargets=state.selTargets||{};state.selTargets[t]=state.selTargets[t]||{};
+    if(r.reset==='1')delete state.selTargets[t][p];
+    else{const n={};SKILL_ORDER.forEach(k=>{if(+r[k]>0)n[k]=+r[k];});if((r.esp||'').trim())n.esp=r.esp.trim();state.selTargets[t][p]=n;}
+    await save();renderSel();});}
+
+/* --- Fitxa «Camí a la selecció» --- */
+function selOpen(pid,t,pos){const pl=state.players.find(p=>p.id===pid);if(!pl)return;selPid=pid;if(t&&SEL_TAB[t])selTab=t;selKeep();t=selTab;
+  pos=pos||selBestPos(pl,t);const P=selProj(pl,t);const E=selEval(pl,t,pos,P);const c=E.c;
+  let h='<div class="sel-hd"><b>'+(pl.home?'<span class="heart">♥</span> ':'')+esc(pl.nom)+'</b><span>'+esc(pl.edat||'')+'</span><button class="mini" onclick="selPick()">Canvia</button></div>';
+  h+='<div class="sel-seg">'+Object.keys(SEL_TAB).map(k=>'<button class="'+(t===k?'on':'')+'" onclick="selOpen(\''+pid+'\',\''+k+'\',\''+pos+'\')">'+SEL_TAB[k]+'</button>').join('')+'</div>';
+  h+='<div class="sel-chips">'+SEL_POS.map(([p])=>{const e=p===pos?E:selEval(pl,t,p,P);return '<button class="sel-chip'+(p===pos?' on':'')+'" onclick="selOpen(\''+pid+'\',\''+t+'\',\''+p+'\')"><i style="background:'+SEL_STC[e.st]+'"></i>'+selPosAb(p)+'</button>';}).join('')+'</div>';
+  if(selForeign(pl))h+='<div class="pj-warn">🌍 És de '+esc(selForeign(pl))+': no pot jugar amb Espanya. Les taules són de la selecció espanyola.</div>';
+  if(P.base)h+='<button class="sel-sim'+(selSim?' on':'')+'" onclick="selToggleSim(\''+pid+'\',\''+t+'\',\''+pos+'\')"><span class="sw"><i></i></span><span><b>Simula la resta</b><small>Després del teu pla, entrena en l’ordre del pla espanyol. No toca el Club.</small></span></button>';
+  h+=selVerdict(pl,E,t,pos);
+  h+='<div class="sel-sub">'+selPosName(pos)+' · '+SEL_TAB[t]+(c.days>0?' · fins a '+esc(c.age)+' ('+_fmt(c.d)+')':'')+'</div>';
+  h+=selBars(E);
+  h+='<div class="sel-lg2"><span><i class="a"></i>ara</span><span><i class="b"></i>'+(E.S?'pla + simulació':'amb el teu pla')+'</span><span><i class="t"></i>objectiu</span></div>';
+  const other=SKILL_ORDER.filter(k=>!(+E.tg[k]>0)&&+pl[k]>0).map(k=>SEL_AB[k]+' '+pl[k]);
+  if(other.length)h+='<div class="sel-oth">No compten per a aquesta posició: '+other.join(' · ')+'</div>';
+  h+=selChart(pl,E);
+  if(E.S)h+=selSimLog(pl,E);
+  const trains=(state.timeline||[]).some(x=>x.kind==='train'&&x.date&&x.setmanes&&_iso(_add(_sat(x.date),(+x.setmanes)*7))>_iso(new Date())&&playerRateInPhase(pl,x)>0);
+  if(c.days>0&&!trains&&!E.S)h+='<div class="pj-warn">No és a l’alineació de cap fase que quedi: la projecció no hi puja res. Posa’l en una fase per veure com millora.</div>';
+  h+='<div class="sel-note">Estimació amb el mateix model que la Projecció: nivell d’avui, edat, entrenador i les fases del Club on juga. Les setmanes que falten són entrenant la habilitat al 100%.'+(t==='u20'?' La taula U-20 és una estimació: ajusta-la a Referència.':'')+'</div>';
+  document.getElementById('sheet-title').textContent='Camí a la selecció';
+  document.getElementById('sheet-body').innerHTML=h;
+  sheetSave=null;var sv=document.querySelector('.sheet-actions .save');if(sv)sv.style.display='none';
+  document.getElementById('ov').classList.add('on');renderSel();}
+function selVerdict(pl,E,t,pos){const c=E.c;let tt,tx;
+  if(E.st==='out'){tt='Fora d’edat';tx='Ja té '+esc(pl.edat||'')+': la U-20 és fins als 20 anys i 111 dies. Mira l’Absoluta.';}
+  else{const lim=t==='u20'?'abans de fer 21 anys':'als 28 anys';const amb=E.S?'Amb el teu pla i la simulació':'Amb el pla actual';
+    if(!(c.days>0))tx='Ja té 28 anys o més: es compara amb el que té ara. ';else tx='';
+    if(E.st==='ok'){tt='Va bé';tx+=amb+' arriba a tots els nivells '+(c.days>0?lim:'')+'.';}
+    else{tt=E.st==='near'?'Gairebé':'Lluny';
+      tx+=amb+' '+(c.days>0?lim:'')+' li falta: '+E.rows.filter(r=>r.miss).map(r=>'<b>'+SKILL_LAB[r.k]+'</b> '+r.proj+' → '+r.tg+' (~'+r.wk+' setm.)').join(' · ')+'.';
+      if(c.days>0&&!E.S)tx+=' Queden '+Math.floor(c.days/7)+' setmanes fins a la data.';
+      if(E.S)tx+=' No hi ha prou temps fins a la data.';}}
+  return '<div class="sel-vd '+E.st+'"><b class="t">'+tt+'</b>'+tx+'</div>';}
+function selBars(E){return E.rows.map(r=>{const col=SEL_COL[r.k];const f=r.proj+Math.min(r.prog,.99);
+  const nw=Math.min(100,r.now/20*100),pw=Math.min(100,f/20*100),tw=Math.min(100,r.tg/20*100);
+  const sc=r.miss?(r.miss<=1?SEL_STC.near:SEL_STC.far):SEL_STC.ok;
+  return '<div class="sel-br"><span class="l">'+SKILL_LAB[r.k]+'</span><div class="sel-bar"><div class="n" style="width:'+nw+'%;background:'+col+'"></div><div class="g" style="left:'+nw+'%;width:'+Math.max(0,pw-nw)+'%;color:'+col+'"></div><div class="t" style="left:'+tw+'%"></div></div>'
+    +'<span class="v">'+r.now+(r.proj>r.now?' → '+r.proj:'')+' <small>/ '+r.tg+'</small> <b style="color:'+sc+'">'+(r.miss?'−'+r.miss:'✓')+'</b></span></div>';}).join('');}
+function selChart(pl,E){const c=E.c;if(!(c.days>0)||!E.rows.length)return '';
+  const today=new Date();today.setHours(12,0,0,0);const step=c.days>420?14:7;const pts=[];
+  const S=E.S,lim=S?S.d0:c.days;
+  for(let d=0;;d+=step){const last=d>=lim;const dd=last?lim:d;const pr=projectPlayer(pl,'',_iso(_add(today,dd)));pts.push({d:dd,sk:pr.sk});if(last)break;}
+  const sp=S?S.samples.concat(S.samples[S.samples.length-1].d<c.days?[{d:c.days,sk:S.samples[S.samples.length-1].sk}]:[]):[];
+  const val=(p,k)=>p.sk[k].lvl+Math.min(p.sk[k].prog||0,.99);
+  let lo=99,hi=0;E.rows.forEach(r=>{lo=Math.min(lo,r.now,r.tg);hi=Math.max(hi,r.tg,r.proj+1);});
+  lo=Math.max(0,Math.floor(lo)-1);hi=Math.min(21,Math.ceil(hi)+1);if(hi-lo<4)hi=lo+4;
+  const W=320,H=180,L=24,R=24,T=14,B=22;
+  const x=d=>L+d/c.days*(W-L-R),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  let g='';const ev=(hi-lo)>10?2:1;
+  if(S){const xs=x(S.d0).toFixed(1);g+='<rect x="'+xs+'" y="'+T+'" width="'+(W-R-xs).toFixed(1)+'" height="'+(H-T-B)+'" style="fill:var(--fill)" opacity=".7"/><text x="'+((+xs+W-R)/2).toFixed(1)+'" y="'+(T+10)+'" text-anchor="middle" class="ax" style="font-style:italic">simulació</text>';}
+  for(let v=lo;v<=hi;v++){g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'" style="stroke:var(--brd)" stroke-width="'+(v%ev?0:.8)+'"/>';if(!(v%ev))g+='<text x="'+(L-5)+'" y="'+(y(v)+3).toFixed(1)+'" text-anchor="end" class="ax">'+v+'</text>';}
+  const pe=selPlanEnd();if(pe){const dp=Math.round((_sat(pe)-today)/864e5);if(dp>0&&dp<c.days){const xp=x(dp).toFixed(1);g+='<line x1="'+xp+'" x2="'+xp+'" y1="'+T+'" y2="'+(H-B)+'" style="stroke:var(--dim)" stroke-width="1" stroke-dasharray="3 3"/><text x="'+xp+'" y="'+(T-4)+'" text-anchor="middle" class="ax">fi del pla</text>';}}
+  E.rows.forEach(r=>{const col=SEL_COL[r.k];const yt=y(r.tg).toFixed(1);
+    g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yt+'" y2="'+yt+'" stroke="'+col+'" stroke-width="1.4" stroke-dasharray="5 4" opacity=".75"/><text x="'+(W-R+4)+'" y="'+(+yt+3)+'" class="ax" style="fill:'+col+';font-weight:700">'+r.tg+'</text>';});
+  E.rows.forEach(r=>{const col=SEL_COL[r.k];const P2=p=>x(p.d).toFixed(1)+','+y(val(p,r.k)).toFixed(1);const ps=pts.map(P2).join(' ');
+    g+='<polyline fill="none" stroke="'+col+'" stroke-width="2.4" stroke-linejoin="round" points="'+ps+'"/>';
+    if(sp.length)g+='<polyline fill="none" stroke="'+col+'" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="1.5 3" stroke-linecap="round" points="'+sp.map(P2).join(' ')+'"/>';
+    const lp=sp.length?sp[sp.length-1]:pts[pts.length-1];
+    g+='<circle cx="'+x(lp.d).toFixed(1)+'" cy="'+y(val(lp,r.k)).toFixed(1)+'" r="3.2" fill="'+col+'"/>';});
+  const mid=Math.round(c.days/2);
+  g+='<text x="'+L+'" y="'+(H-6)+'" class="ax">avui</text><text x="'+x(mid).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" class="ax">'+ageAtISO(pl.edat,_iso(_add(today,mid)))+'</text><text x="'+(W-R)+'" y="'+(H-6)+'" text-anchor="end" class="ax">'+esc(c.age)+'</text>';
+  const lg=E.rows.map(r=>'<span><i style="background:'+SEL_COL[r.k]+'"></i>'+SKILL_LAB[r.k]+'</span>').join('');
+  return '<div class="sel-chart"><h4>Va en camí?</h4><svg viewBox="0 0 '+W+' '+H+'">'+g+'</svg><div class="sel-lg">'+lg+'<span><i class="dash"></i>objectiu</span>'+(S?'<span><i class="dot"></i>simulat</span>':'')+'</div></div>';}
+function selSimLog(pl,E){const S=E.S;
+  const ag=d=>ageAtISO(pl.edat,_iso(d));
+  let h='<div class="sel-simlog"><div class="hd">Com ho simula</div><div class="tx">Des del '+_fmt(S.start)+' ('+ag(S.start)+'), quan s’acaba el teu pla, entrena <b>al 100%</b> una habilitat rere l’altra, en l’ordre del pla espanyol, fins a '+esc(E.c.age)+':</div>';
+  if(!S.steps.length)h+='<div class="rw">Ja té tots els nivells: no cal entrenar res més.</div>';
+  S.steps.forEach((s,i)=>{const ok=s.to>=s.aim;
+    h+='<div class="rw"><span class="n">'+(i+1)+'</span><span class="k" style="color:'+SEL_COL[s.k]+'">'+SKILL_LAB[s.k]+'</span><span class="lv">'+s.from+' → '+(ok?s.aim:s.to)+'</span><span class="when">'+(ok?ag(s.st)+' → '+ag(s.en):'<b style="color:'+SEL_STC.far+'">no hi arriba</b> (volia '+s.aim+')')+'</span></div>';});
+  if(S.done)h+='<div class="tx" style="margin-top:6px">Ho té tot als '+ag(S.done)+': fins a '+esc(E.c.age)+' li sobren '+Math.round((E.c.d-S.done)/6048e5)+' setmanes.</div>';
+  return h+'</div>';}
+
 (async()=>{await load();state.timeline=state.timeline||[];if(!state.coach||state.coach.a1===undefined)state.coach={trainer:5,a1:5,a2:5};render();renderSyncBtn();if(syncEnabled())await pullSync();
   if(autofillSeasonChain()){await save();render();}// v11-17: després del pull, perquè un aparell amb dades velles no les faci passar per noves
   if(new URLSearchParams(location.search).get('chpp'))chppReturn();else chppStatus();})();
