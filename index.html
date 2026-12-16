@@ -259,6 +259,10 @@
   .lp-dots{display:flex;gap:5px;justify-content:center;margin-bottom:14px}
   .lp-dots i{width:7px;height:7px;border-radius:50%;background:var(--fill);cursor:pointer}
   .lp-dots i.on{background:var(--am);width:16px;border-radius:4px}
+  /* v11-22 · un toc */
+  .toc-step{font-size:13px;margin:9px 0 6px;line-height:1.4}
+  .toc-note{font-size:12px;color:var(--dim);background:var(--field);border-radius:10px;padding:9px 11px;margin:10px 0 8px;line-height:1.4}
+  .toc-link{display:inline-block;border:1px solid var(--acc);color:var(--acc);border-radius:8px;padding:3px 9px;font-family:"Oswald";font-size:12px;text-decoration:none;cursor:grab}
   /* v11-21 · caixa */
   .fin-card{border:1px solid var(--brd);border-radius:14px;background:var(--panel);padding:12px 14px;margin-bottom:10px;cursor:pointer;box-shadow:var(--card-sh)}
   .fin-card.neg{border-color:color-mix(in srgb,var(--t-red) 55%,transparent)}
@@ -614,7 +618,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-21</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-22</span></div>
     <div class="top-btns"><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -1966,6 +1970,63 @@ function htCsvToPlayers(text){
     players.push(p);});
   if(!players.length)throw new Error('No he trobat cap jugador al fitxer');
   return {players,skipIds,coach,source:'csv'};}
+// v11-22 · «Un toc»: un marcador del navegador llegeix la plantilla i l'economia de Hattrick (amb la sessió de l'usuari)
+// i obre l'app amb les dades al fragment de l'adreça (#ht=…), que no s'envia a cap servidor.
+const HT_TOC_SRC="(async()=>{try{if(!/hattrick\\.org$/.test(location.hostname)){alert('Obre primer Hattrick i torna a tocar el marcador.');return}const g=async u=>new DOMParser().parseFromString(await(await fetch(u,{credentials:'include'})).text(),'text/html'),T=e=>e?e.textContent.replace(/\\s+/g,' ').trim():'',N=s=>+String(s).replace(/[^0-9-]/g,'');const p=await g('/Club/Players/'),tb=p.querySelector('[id=playersTable] table.tablesorter');if(!tb){alert('No trobo la plantilla. Has entrat a Hattrick?');return}const R=[[...tb.tHead.rows[0].cells].map(c=>c.title)];[...tb.tBodies[0].rows].forEach(r=>R.push([...r.cells].map((c,i)=>{const I=c.querySelector('i'),L=I&&I.getAttribute('data-injury-length');return i==0?(c.querySelector('img')||{}).title:i==2?c.getAttribute('data-fullname'):i==5?(I?I.title:''):i==6||i==9?(I?1:''):i==7?(L?(L==String.fromCharCode(8734)?999:L):''):i==8?c.getAttribute('data-sortvalue'):i==10?T(c).split(' ')[0]:i==12||i==13?T(c).replace(/[^0-9.]+/g,''):T(c)})));const o={v:1,t:Date.now(),csv:R.map(r=>r.map(v=>'\"'+String(v==null?'':v).replace(/\"/g,'\"\"')+'\"').join(',')).join('\\n')};try{const f=await g('/Club/Finances/'),t=f.querySelector('[id=mainBody] table'),s=await g('/Club/Finances/?reportType=-1'),a=s.querySelectorAll('[id$=ucSeasonSummary_litTotal]'),h=T(s.querySelector('[id=mainBody] h2,[id=mainBody] h3,[id=mainBody] h4')).match(/(\\d+)\\D*$/);o.fin={cash:N(t.rows[0].cells[1].textContent),res:N(t.rows[1].cells[1].textContent),wk:a[1]?N(a[1].textContent):null,wks:h?+h[1]:0}}catch(e){}const u=new TextEncoder().encode(JSON.stringify(o));let b=u,z='p';if(window.CompressionStream){b=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());z='z'}let s='';b.forEach(x=>s+=String.fromCharCode(x));location.href='APPURL'+String.fromCharCode(35)+'ht='+z+btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}catch(e){alert('No he pogut llegir Hattrick: '+e.message)}})()";
+function htTocCode(){return 'javascript:'+HT_TOC_SRC.replace('APPURL',location.origin+location.pathname);}
+async function htTocDecode(str){
+  str=String(str||'').trim().replace(/^HT1:/,'');const z=str[0];let b64=str.slice(1).replace(/-/g,'+').replace(/_/g,'/');while(b64.length%4)b64+='=';
+  const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));let txt;
+  if(z==='z')txt=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  else if(z==='p')txt=new TextDecoder().decode(bin);else throw new Error('format desconegut');
+  const o=JSON.parse(txt);if(!o||!o.csv)throw new Error('sense jugadors');return o;}
+let htTocLast='';
+async function htTocApply(o,raw){
+  const d=htCsvToPlayers(o.csv);
+  addSnapshot(JSON.stringify(state),'Abans d\'actualitzar des de Hattrick (un toc)');
+  const rep=applyChpp(d);let finTxt='';
+  if(o.fin&&o.fin.cash!=null&&!isNaN(o.fin.cash)){const f=state.fin||{};
+    const useWk=o.fin.wk!=null&&(o.fin.wks>=4||f.wk==null||f.wk==='');
+    state.fin={cash:o.fin.cash,res:o.fin.res||0,wk:useWk?o.fin.wk:(+f.wk||0),cap:f.cap==null||f.cap===''?FIN_CAP_DEF:f.cap,date:_iso(new Date(o.t||Date.now()))};
+    finTxt='<div class="pk-h avail">💶 Caixa</div><div class="sm-row">Disponibles '+fmtEur(state.fin.cash)+' · reserves '+fmtEur(state.fin.res)+'</div><div class="sm-row">Balanç setmanal '+fmtEur(state.fin.wk)+(useWk?' (mitjana de '+o.fin.wks+' setmanes)':' (el que ja hi havia: la temporada tot just comença)')+'</div>';}
+  await save();render();showChppReport(rep);htTocLast=raw||'';
+  const body=document.getElementById('sheet-body');
+  body.insertAdjacentHTML('beforeend',finTxt+(syncEnabled()?'<div class="sm-row" style="color:var(--dim)">Desat i sincronitzat: els altres aparells ho rebran en obrir l\'app.</div>'
+    :'<div class="toc-note">Aquest navegador no té la sincronització activada: les dades només són aquí. Per portar-les a l\'app instal·lada, copia-les i enganxa-les-hi (⚡ Un toc → Enganxa).</div><button class="mini gc" onclick="htTocCopy(\'HT1:\'+htTocLast,this)">📋 Copia les dades</button>'));}
+// En arrencar: si l'adreça porta dades, s'apliquen. Sense confirmació només si venim de Hattrick i són acabades de llegir.
+async function htTocReceive(){
+  const m=(location.hash||'').match(/^#ht=(.+)$/);if(!m)return;
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+  try{const o=await htTocDecode(m[1]);let ref='';try{ref=new URL(document.referrer).hostname;}catch(e){}
+    const fresh=Math.abs(Date.now()-(+o.t||0))<3*60*1000,fromHt=/(^|\.)hattrick\.org$/.test(ref);
+    if(fresh&&fromHt)await htTocApply(o,m[1]);
+    else{let n=0;try{n=htCsvToPlayers(o.csv).players.length;}catch(e){}confirmSheet('Han arribat dades de Hattrick ('+n+' jugadors'+(o.fin?' i la caixa':'')+', llegides el '+_fmt(new Date(+o.t||Date.now()))+'). Les vols aplicar?',()=>htTocApply(o,m[1]),'Aplica');}
+  }catch(err){setSyncStatus('Un toc: '+(err&&err.message||err),'err');}}
+async function htTocCopy(txt,btn){let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true;}catch(e){try{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();}catch(e2){}}
+  if(btn){const t=btn.textContent;btn.textContent=ok?'✓ Copiat':'No s\'ha pogut copiar';setTimeout(()=>{btn.textContent=t;},1800);}}
+async function htTocPaste(){let txt='';
+  try{txt=await navigator.clipboard.readText();}catch(e){}
+  if(!/^HT1:/.test((txt||'').trim()))txt=prompt('Enganxa aquí les dades copiades de Hattrick:')||'';
+  if(!txt.trim())return;
+  try{const raw=txt.trim().replace(/^HT1:/,'');const o=await htTocDecode(raw);closeSheet();await htTocApply(o,raw);}
+  catch(err){setSyncStatus('Un toc: les dades enganxades no són vàlides ('+(err&&err.message||err)+')','err');closeSheet();}}
+function openToc(){
+  const code=htTocCode();
+  document.getElementById('sheet-title').textContent='⚡ Hattrick amb un toc';
+  document.getElementById('sheet-body').innerHTML=
+    '<div class="psub">Un marcador del navegador llegeix la plantilla (habilitats, lesions, fitxatges i vendes) i la caixa de Hattrick amb la teva sessió, i obre l\'app ja actualitzada.</div>'
+    +'<div class="pk-h avail">Preparar-lo (un sol cop)</div>'
+    +'<div class="toc-step"><b>1.</b> Copia el codi del marcador.</div><button class="mini gc" onclick="htTocCopy(htTocCode(),this)">📋 Copia el codi</button>'
+    +'<div class="toc-step"><b>2. iPhone (Safari):</b> desa qualsevol pàgina com a marcador, obre Marcadors → Edita, posa-li de nom «HT → app» i enganxa el codi al camp de l\'adreça.</div>'
+    +'<div class="toc-step"><b>Ordinador:</b> arrossega aquest botó a la barra de marcadors: <a class="toc-link" href="'+esc(code)+'" onclick="return false">⚽ HT → app</a></div>'
+    +'<div class="pk-h avail">Fer-lo servir</div>'
+    +'<div class="toc-step">Obre Hattrick (qualsevol pàgina, amb la sessió iniciada) i toca el marcador. En un parell de segons s\'obre l\'app amb el resum del que ha canviat.</div>'
+    +'<div class="toc-note">A l\'iPhone l\'app s\'obrirà a Safari, que té les dades separades de l\'app instal·lada. Si a Safari hi poses el mateix codi de sincronització (un sol cop), l\'app instal·lada ho rep sola. Si no, copia les dades allà i enganxa-les aquí:</div>'
+    +'<button class="mini" onclick="htTocPaste()">📥 Enganxa dades copiades</button>';
+  sheetSave=null;document.querySelector('.sheet-actions .save').style.display='none';
+  document.getElementById('ov').classList.add('on');}
+
 function importHtCsv(){
   const inp=document.createElement('input');inp.type='file';inp.accept='.csv,text/csv,text/plain';
   inp.onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();
@@ -1998,7 +2059,7 @@ function renderHtBar(){const el=document.getElementById('ht-bar');if(!el)return;
   // CSV sempre disponible; la connexió CHPP només es mostra si està configurada
   const chpp=chppReady()?(chppConnected===false?`<button class="mini" onclick="chppConnect()">Connecta</button>`:`<button class="mini" onclick="chppSync()">↻ CHPP</button>`):'';
   if(last){el.innerHTML=`<div class="htline"><span class="t" style="color:${col}">⚽ ${stale?'⏰ ':''}Hattrick · importat ${esc(ago)}${stale?' · toca actualitzar':''}</span><button class="mini" onclick="openHtPlayers()" title="Obre la pàgina de Jugadors de Hattrick">↗ HT</button><button class="mini gc" onclick="importHtCsv()">📄 CSV</button>${chpp}</div>`;return;}
-  el.innerHTML=`<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:12px"><div style="flex:1;min-width:0"><div class="ttl" style="font-size:14px">⚽ Hattrick</div><div class="meta" style="font-size:11.5px;color:${col}">${stale?'⏰ ':''}${esc(st)}</div></div><button class="mini" onclick="openHtPlayers()" title="Obre la pàgina de Jugadors de Hattrick">↗ HT</button><button class="mini gc" onclick="importHtCsv()">📄 Importa CSV</button>${chpp}</div>`;}
+  el.innerHTML=`<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:12px"><div style="flex:1;min-width:0"><div class="ttl" style="font-size:14px">⚽ Hattrick</div><div class="meta" style="font-size:11.5px;color:${col}">${stale?'⏰ ':''}${esc(st)}</div></div><button class="mini" onclick="openHtPlayers()" title="Obre la pàgina de Jugadors de Hattrick">↗ HT</button><button class="mini gc" onclick="openToc()">⚡ Un toc</button><button class="mini" onclick="importHtCsv()">📄 CSV</button>${chpp}</div>`;}
 // v11-13: recordatori setmanal (les habilitats canvien un cop per setmana, amb l'entrenament)
 const HT_STALE_DAYS=7;
 const HT_PLAYERS_URL='https://www.hattrick.org/Club/Players/';
@@ -2477,7 +2538,7 @@ function selSimLog(pl,E){const S=E.S;
 
 (async()=>{await load();state.timeline=state.timeline||[];if(!state.coach||state.coach.a1===undefined)state.coach={trainer:5,a1:5,a2:5};render();renderSyncBtn();if(syncEnabled())await pullSync();
   if(autofillSeasonChain()){await save();render();}// v11-17: després del pull, perquè un aparell amb dades velles no les faci passar per noves
-  if(new URLSearchParams(location.search).get('chpp'))chppReturn();else chppStatus();})();
+  if(new URLSearchParams(location.search).get('chpp'))chppReturn();else chppStatus();await htTocReceive();})();
 window.addEventListener('focus',()=>{if(syncEnabled())pullSync();});
 </script>
 
