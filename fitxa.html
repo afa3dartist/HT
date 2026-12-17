@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ca"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fitxa</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0e1b16;--card:#14261f;--brd:#24402f;--txt:#eef3ee;--dim:#8fa598;--acc:#9ccc50;--acc2:#3f7d46;--warn:#e9b949;--field:#1b3227}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif}
+  .wrap{max-width:560px;margin:0 auto;padding:10px 12px 20px}
+  html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  .top .sp{flex:1}.top .cnt{font-family:Oswald;font-size:13px;color:var(--dim);letter-spacing:.06em}
+  .top .back.sm{width:34px;height:34px;font-size:17px}
+  .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-size:12px;color:var(--dim);line-height:1.4}
+  #b-bones{display:none}
+  .top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .back{width:38px;height:38px;border-radius:11px;border:1px solid var(--brd);background:var(--card);color:var(--txt);font-size:18px}
+  .ttl{font-family:Oswald;letter-spacing:.08em;text-transform:uppercase;font-size:13px;color:var(--dim)}
+  .card{border:1px solid var(--brd);border-radius:18px;background:var(--card);overflow:hidden}
+  .head{padding:13px 15px 11px;border-bottom:1px solid var(--brd);display:flex;align-items:flex-end;gap:10px}
+  .num{font-family:Oswald;font-size:38px;line-height:.9;color:var(--acc);font-weight:600}
+  .nm{font-family:Oswald;font-size:21px;line-height:1.05;font-weight:500;text-transform:uppercase;letter-spacing:.03em}
+  .sub{font-size:12px;color:var(--dim);margin-top:3px}
+  .pos{margin-left:auto;font-family:Oswald;font-size:13px;border:1px solid var(--acc2);color:var(--acc);border-radius:8px;padding:3px 9px;white-space:nowrap}
+  .body{display:grid;grid-template-columns:44% 56%}
+  .stage{position:relative;background:radial-gradient(120% 70% at 50% 100%,#2c5a37 0%,#1a3626 45%,#12231b 100%);border-right:1px solid var(--brd);min-height:360px}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .tags{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:5px}
+  .tag{font-size:10.5px;background:rgba(10,22,17,.72);border:1px solid var(--brd);border-radius:7px;padding:2px 7px;color:var(--txt)}
+  .tag.cor{color:#ef4f5b;font-size:15px;line-height:1;padding:3px 7px 4px;align-self:flex-start}
+  .skills{padding:11px 13px 10px 12px}
+  .grp{font-family:Oswald;font-size:11px;letter-spacing:.1em;color:var(--dim);text-transform:uppercase;margin:2px 0 7px}
+  .sk{margin-bottom:8px}
+  .sk-l{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px}
+  .sk-l b{font-family:Oswald;font-size:17px;font-weight:500}
+  .sk-l small{font-size:10px;color:var(--dim);margin-left:4px;font-family:Inter;font-weight:400}
+  .bar{height:6px;border-radius:4px;background:var(--field);margin-top:3px;overflow:hidden;position:relative}
+  .bar i{display:block;height:100%;border-radius:4px;width:0;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+  .t1 i{background:#6f8a7a}.t2 i{background:#7fb069}.t3 i{background:var(--acc)}.t4 i{background:var(--warn)}
+  .t1 b{color:#a9bbb0}.t3 b{color:var(--acc)}.t4 b{color:var(--warn)}
+  .foot{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-top:1px solid var(--brd)}
+  .foot div{padding:9px 6px;text-align:center;border-right:1px solid var(--brd)}
+  .foot div:last-child{border-right:0}
+  .foot b{display:block;font-family:Oswald;font-size:16px;font-weight:500}
+  .foot span{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+  .acts{display:flex;gap:8px;margin-top:11px}
+  .acts button{flex:1;height:42px;border-radius:12px;border:1px solid var(--brd);background:var(--card);color:var(--txt);font-family:Oswald;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
+  .acts button.on{background:var(--acc);color:#10210f;border-color:var(--acc)}
+  .note{font-size:11.5px;color:var(--dim);margin-top:10px;line-height:1.4}
+</style></head><body>
+<div class="wrap">
+  <div class="top"><button class="back" id="x-close" aria-label="Tanca">✕</button><div class="ttl">Plantilla</div><div class="sp"></div><button class="back sm" id="x-prev" aria-label="Anterior">‹</button><div class="cnt" id="x-cnt"></div><button class="back sm" id="x-next" aria-label="Següent">›</button></div>
+  <div class="card">
+    <div class="head"><div class="num" id="num"></div><div><div class="nm" id="nm"></div><div class="sub" id="sub"></div></div><div class="pos" id="pos"></div></div>
+    <div class="body">
+      <div class="stage"><canvas id="cv"></canvas><div class="msg" id="msg"></div><div class="tags" id="tags"></div></div>
+      <div class="skills" id="skills"></div>
+    </div>
+    <div class="foot" id="foot"></div>
+  </div>
+  <div class="acts"><button id="b-idle" class="on">Repòs</button><button id="b-gol">Celebra</button><button id="b-bones">Ossos</button><button id="x-stats">Projecció</button></div>
+  
+</div>
+<script>
+const INFO=(()=>{try{return JSON.parse(window.name||'{}')||{};}catch(e){return {};}})();
+const PL=Object.assign({num:'',nom:'',edat:'',pais:'',pos:'',tags:[],skills:[],estat:[],foot:[]},INFO.pl||{});
+const CID=(location.hash.match(/id=(\d+)/)||[])[1]||'';
+const say=(a,d)=>{try{parent.postMessage({ht:'card',a:a,d:d},'*');}catch(e){}};
+document.getElementById('x-close').onclick=()=>say('close');
+document.getElementById('x-prev').onclick=()=>say('nav',-1);
+document.getElementById('x-next').onclick=()=>say('nav',1);
+document.getElementById('x-stats').onclick=()=>say('stats');
+if(INFO.n)document.getElementById('x-cnt').textContent=(INFO.i+1)+' / '+INFO.n;
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')say('nav',-1);else if(e.key==='ArrowRight')say('nav',1);else if(e.key==='Escape')say('close');});
+{let sx=0,sy=0,on=false;
+ addEventListener('touchstart',e=>{if(e.touches.length!==1){on=false;return;}on=true;sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+ addEventListener('touchend',e=>{if(!on)return;on=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+   if(Math.abs(dx)>55&&Math.abs(dx)>1.6*Math.abs(dy))say('nav',dx<0?1:-1);},{passive:true});}
+// ---------- fitxa ----------
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+document.getElementById('num').textContent=PL.num;document.getElementById('nm').innerHTML=esc(PL.nom).replace(' ','<br>');
+document.getElementById('sub').textContent=PL.edat+' · '+PL.pais;document.getElementById('pos').textContent=PL.pos;
+document.getElementById('tags').innerHTML=PL.tags.map(t=>t==='cor'?'<div class="tag cor" title="Bonificació per club d\'origen">\u2665</div>':'<div class="tag">'+esc(t)+'</div>').join('');
+const tier=v=>v>=14?'t4':v>=10?'t3':v>=6?'t2':'t1';
+const row=(l,v,max,extra)=>'<div class="sk '+tier(v*20/max)+'"><div class="sk-l"><span>'+l+'</span><span><b>'+v+'</b>'+(extra?'<small>'+extra+'</small>':'')+'</span></div><div class="bar"><i data-w="'+Math.round(v*100/max)+'"></i></div></div>';
+document.getElementById('skills').innerHTML='<div class="grp">Habilitats</div>'+PL.skills.map(s=>row(s[0],s[1],20,s[2])).join('')
+  +'<div class="grp" style="margin-top:11px">Estat</div>'+PL.estat.map(s=>row(s[0],s[1],s[2])).join('');
+document.getElementById('foot').innerHTML=PL.foot.map(f=>'<div><b>'+esc(f[1])+'</b><span>'+esc(f[0])+'</span></div>').join('');
+setTimeout(()=>document.querySelectorAll('.bar i').forEach(i=>i.style.width=i.dataset.w+'%'),80);
+
+function START(P){
+// ---------- titella amb ossos (v2): dos dibuixos (A braços avall, B celebració) + cames amb genoll i peus fixos ----------
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const VIEW={x:205,y:-110,w:615,h:1120};let showBones=false;
+const RIGS=['A','B'].concat(P.solid||[]),IM={};RIGS.forEach(r=>IM[r]={});let ready=0,total=0;
+RIGS.forEach(r=>Object.keys(P[r].parts).forEach(k=>{total++;const i=new Image();i.onload=()=>{ready++;};i.src='data:image/png;base64,'+P[r].parts[k].png;IM[r][k]=i;}));
+function fit(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);if(window.lastQ&&ready===total)drawPose(window.lastQ);}
+window.addEventListener('resize',fit);fit();
+const JA=P.A.J,JB=P.B.J,R=P.radii;
+function bone(p,rot,sx,sy,fn){ctx.save();ctx.translate(p[0],p[1]);if(rot)ctx.rotate(rot);if(sx!==1||sy!==1)ctx.scale(sx,sy);ctx.translate(-p[0],-p[1]);fn();ctx.restore();}
+function part(r,k){const p=P[r].parts[k];ctx.drawImage(IM[r][k],p.x,p.y);}
+function disc(p,r,col){ctx.fillStyle=col;ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.fill();}
+const marks=[];
+function mark(a,b){if(!showBones)return;const m=ctx.getTransform();const f=p=>{const q=new DOMPoint(p[0],p[1]).matrixTransform(m);return [q.x,q.y];};marks.push([f(a),b?f(b):null]);}
+function arm(r,s,q){const J=P[r].J,sh=J['sh'+s],el=J['el'+s],wr=J['wr'+s],tip=J['tip'+s],sk=r==='A'?P.cols.skin:P.colsB.skin;
+  bone(sh,q.sh,1,1,()=>{part(r,'uarm'+s);mark(sh,el);
+    bone(el,q.el,1,1,()=>{disc(el,R['el'+r],sk);part(r,'farm'+s);mark(el,wr);
+      bone(wr,q.wr,1,1,()=>{disc(wr,R['wr'+r],sk);part(r,'hand'+s);mark(wr,tip);});});});}
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],len=a=>Math.hypot(a[0],a[1]),ang=a=>Math.atan2(a[1],a[0]);
+// cama amb cinemàtica inversa: el maluc el mou el cos, el peu es queda on se li diu, el genoll surt cap enfora
+function leg(s,H,f){const h0=JA['hip'+s],k0=JA['knee'+s],a0=JA['ank'+s],L1=len(sub(k0,h0)),L2=len(sub(a0,k0));
+  let T=[a0[0]+f.x,a0[1]+f.y];let d=len(sub(T,H));
+  if(d>L1+L2-0.01){const k=(L1+L2-0.01)/d;T=[H[0]+(T[0]-H[0])*k,H[1]+(T[1]-H[1])*k];d=L1+L2-0.01;}
+  // prop de la cama estirada el genoll és massa sensible: els primers píxels s'absorbeixen escurçant una mica la canya
+  const slack=L1+L2-d,se=slack*slack/(slack+14),de=L1+L2-se;
+  const a=Math.acos(Math.max(-1,Math.min(1,(L1*L1+de*de-L2*L2)/(2*L1*de)))),base=ang(sub(T,H)),ka=base+(s==='L'?a:-a);
+  const K=[H[0]+L1*Math.cos(ka),H[1]+L1*Math.sin(ka)];
+  return {H,K,T,th:ka-ang(sub(k0,h0)),sh:ang(sub(T,K))-ang(sub(a0,k0)),ss:len(sub(T,K))/L2,fr:f.r,s};}
+function at(p,rot,p0,fn){ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(rot);ctx.translate(-p0[0],-p0[1]);fn();ctx.restore();}
+function neckFill(J){if(!P.neck)return;ctx.fillStyle=P.neck.col;ctx.fillRect(J.neck[0]+P.neck.dx-P.neck.w/2,J.neck[1]-26,P.neck.w,78);}
+const FACE=P.face||null;
+function mouthOpen(o){const m=P.mouth;if(!m)return;const w=m[2]*(0.34+0.10*o),h=Math.max(3,m[2]*0.36*o);
+  ctx.save();ctx.beginPath();ctx.ellipse(m[0],m[1],w,h,0,0,7);ctx.fillStyle='#3a1216';ctx.fill();ctx.clip();
+  ctx.fillStyle='#f4f1ea';ctx.fillRect(m[0]-w,m[1]-h,2*w,h*0.42);
+  ctx.fillStyle='#c9504e';ctx.beginPath();ctx.ellipse(m[0],m[1]+h*0.95,w*0.7,h*0.6,0,0,7);ctx.fill();ctx.restore();
+  ctx.beginPath();ctx.ellipse(m[0],m[1],w,h,0,0,7);ctx.strokeStyle='#111';ctx.lineWidth=4.5;ctx.stroke();}
+function blinkDraw(only){ctx.fillStyle=P.cols.face||P.cols.skin;ctx.strokeStyle='#111';ctx.lineWidth=4;ctx.lineCap='round';
+  P.eyes.forEach((e,i)=>{if(only!=null&&i!==only)return;ctx.beginPath();ctx.arc(e[0],e[1],e[2]+3,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(e[0]-e[2],e[1]+2);ctx.quadraticCurveTo(e[0],e[1]+7,e[0]+e[2],e[1]+2);ctx.stroke();});}
+// Cap: sempre les peces del dibuix A (al dibuix B es desplacen fins al seu coll). Capes: cara, ulls (a/b/c), boca (a/b/c o oberta), nas i cabell.
+function headDraw(r,q){const J=P[r].J,dx=J.neck[0]-JA.neck[0],dy=J.neck[1]-JA.neck[1];
+  bone(J.neck,q.head,1,1,()=>{
+    if(!FACE){part(r,'head');if(r==='A'&&q.blink>0)blinkDraw();return;}
+    ctx.translate(dx+(q.hx||0),dy);part('A','head');
+    const e='eyes_'+(q.eyes||FACE.e),m='mouth_'+(q.mouth||FACE.m);
+    if(q.blink>0)blinkDraw();else{if(IM.A[e])part('A',e);if(q.wink!=null)blinkDraw(q.wink);}
+    if((q.open||0)>0.12)mouthOpen(q.open);else if(IM.A[m])part('A',m);
+    if(IM.A.headtop)part('A','headtop');
+    mark(JA.neck,JA.headTop);});}
+function drawPose(q){window.lastQ=q;
+  const W=cv.width,Hc=cv.height;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,Hc);marks.length=0;
+  const sc=Math.min(W/VIEW.w,Hc/VIEW.h),ox=(W-VIEW.w*sc)/2-VIEW.x*sc,oy=(Hc-VIEW.h*sc)-VIEW.y*sc;
+  ctx.setTransform(sc,0,0,sc,ox,oy);
+  const lift=Math.max(0,-Math.min(q.fLy,q.fRy)),k=1-Math.min(.6,lift/190);
+  ctx.fillStyle='rgba(0,0,0,'+(0.34*k).toFixed(3)+')';ctx.beginPath();ctx.ellipse(512+q.x*0.5,962,180*k,24*k,0,0,7);ctx.fill();
+  const R0=JA.root,c=Math.cos(q.rot),sn=Math.sin(q.rot);
+  const world=p=>{const dx=p[0]-R0[0],dy=p[1]-R0[1];return [R0[0]+q.x+dx*c-dy*sn,R0[1]+q.y+dx*sn+dy*c];};
+  const legs=[leg('L',world(JA.hipL),{x:q.fLx,y:q.fLy,r:q.fLr}),leg('R',world(JA.hipR),{x:q.fRx,y:q.fRy,r:q.fRr})];
+  const FULLR=(P.full||[]).includes(q.rig);if(FULLR)part(q.rig,'legs');
+  if(!FULLR)legs.forEach(l=>{ctx.save();ctx.translate(l.K[0],l.K[1]);ctx.rotate(l.sh);ctx.scale(1,l.ss);ctx.translate(-JA['knee'+l.s][0],-JA['knee'+l.s][1]);part('A','shin'+l.s);ctx.restore();
+    at(l.T,l.fr,JA['ank'+l.s],()=>{part('A','foot'+l.s);});});
+  if(!FULLR)legs.forEach(l=>{disc(l.K,R.knee,P.cols.skin);at(l.H,l.th,JA['hip'+l.s],()=>{part('A','thigh'+l.s);});
+    if(showBones){const m=ctx.getTransform();const f=p=>{const z=new DOMPoint(p[0],p[1]).matrixTransform(m);return [z.x,z.y];};
+      marks.push([f(l.H),f(l.K)],[f(l.K),f(l.T)],[f(l.T),null]);}});
+  ctx.translate(q.x,q.y);
+  bone(R0,q.rot,1,1,()=>{bone(R0,q.torso,1,q.breath,()=>{
+    if(q.rig==='A'){
+      const arms=()=>{arm('A','L',{sh:q.aShL,el:q.aElL,wr:q.aWrL});arm('A','R',{sh:q.aShR,el:q.aElR,wr:q.aWrR});};
+      if(q.back)arms();      // mans al darrere: els braços es pinten abans que el cos
+      disc(JA.shL,R.sh,P.cols.shirt);disc(JA.shR,R.sh,P.cols.shirt);neckFill(JA);part('A','torso');mark(R0,JA.neck);
+      if(!q.back)arms();
+      headDraw('A',q);
+    }else if(q.rig==='B'){
+      arm('B','L',{sh:q.bShL,el:q.bElL,wr:q.bWrL});arm('B','R',{sh:q.bShR,el:q.bElR,wr:q.bWrR});
+      neckFill(JB);part('B','torso');mark(R0,JB.neck);
+      headDraw('B',q);
+    }else{neckFill(P[q.rig].J);part(q.rig,'torso');
+      if(P[q.rig].parts.wave){const wv=P[q.rig].J.wv;ctx.save();ctx.translate(wv[0],wv[1]);ctx.rotate(q.wave||0);ctx.translate(-wv[0],-wv[1]);part(q.rig,'wave');ctx.restore();}
+      headDraw(q.rig,q);}   // postura sencera en una sola peça
+    });});
+  if(showBones){ctx.setTransform(1,0,0,1,0,0);const d=window.devicePixelRatio||1;
+    marks.forEach(([a,b])=>{if(b){ctx.strokeStyle='rgba(255,235,90,.95)';ctx.lineWidth=2.2*d;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}});
+    marks.forEach(([a])=>{ctx.fillStyle='#fff';ctx.strokeStyle='#1a1a1a';ctx.lineWidth=1.5*d;ctx.beginPath();ctx.arc(a[0],a[1],3.6*d,0,7);ctx.fill();ctx.stroke();});}
+}
+// ---------- animacions ----------
+const CH=['x','y','rot','torso','breath','head','aShL','aElL','aWrL','aShR','aElR','aWrR','bShL','bElL','bWrL','bShR','bElR','bWrR','fLx','fLy','fLr','fRx','fRy','fRr','hx','open'];
+const Z={};CH.forEach(c=>Z[c]=0);Z.breath=1;
+const S=Math.sin;
+// Repòs relaxat: respiració lenta (un cicle cada ~4,7 s), el pes passa d'una cama a l'altra molt a poc a poc (~15 s),
+// espatlles caigudes i braços una mica més a prop del cos; sense moviments ràpids.
+const RP=(location.hash.match(/pose=([-\d.,]+)/)||[0,'0,0,0'])[1].split(',').map(Number);
+// Personalitat (Hattrick): [gentilesa, agressivitat, honestedat], cadascuna 0..5 (taula oficial: 6 nivells). Es pot forçar amb #pers=g,a,h
+const PE=((location.hash.match(/pers=([\d,]+)/)||[0,''])[1].split(',').filter(x=>x!=='').map(Number).concat(P.pers||[2,2,2])).slice(0,3);
+const eG=PE[0]/5,eA=PE[1]/5,eH=PE[2]/5;      // 0..1: obert/simpàtic, nerviós, recte
+const pulse=(t,per,w)=>{const u=(t%per)/w;return u<1?Math.sin(u*Math.PI)**2:0;};
+// Moviment natural: canvis de pes amb pausa (no un vaivé continu), deriva irregular i el cap que arriba una mica tard.
+const ez=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
+const shift=(t,per,tr)=>{const u=((t%per)+per)%per,h=per/2;return u<h?-1+2*ez(u/tr):1-2*ez((u-h)/tr);};   // -1..1 amb pauses
+const nz=(t,a)=>(S(t*0.31+a)+0.6*S(t*0.73+a*2.1)+0.35*S(t*1.37+a*3.3))/1.95;                                // deriva suau
+function idle(t){
+  const bf=1.05+0.95*eA,sf=0.26+0.46*eA;                     // respiració i balanceig: lents si és tranquil, ràpids si és iracund
+  const b=S(t*bf),b2=S(t*bf-0.9),sw=S(t*sf),dr=S(t*0.27+1.3);
+  const hot=Math.max(0,eA-0.5)*2,cold=Math.max(0,0.5-eA)*2;  // 0..1 només als extrems
+  const jerk=hot*(pulse(t+1.3,3.4,0.32)-pulse(t,5.1,0.28));  // cops de cap secs
+  const tap=hot*pulse(t+0.6,2.6,0.9)*Math.abs(S(t*11));      // repica de talons
+  const sag=cold*(0.5+0.5*S(t*0.19));                        // es deixa anar
+  const lean=(1-eH)*2-1>0?((1-eH)*2-1):0;                    // deshonest: pes en una cama, cap de gairell
+  const open=eG-0.5;                                         // popular: braços oberts; malintencionat: recollits
+  const tens=0.10*hot,bend=-0.26*hot-0.05*lean;
+  const aS=RP[0]+0.07*open+tens-0.03*sag,aE=RP[1]+bend+0.04*sag;
+  return {...Z,rig:'A',blink:(t%(5.6-2.6*eA))<0.14||((t+2.1)%11.3)<0.13?1:0,
+  x:(4+4*eA)*sw+7*lean,y:3*sag-2.2*tap-1.5*eH,rot:0.007*sw+0.014*lean,torso:-0.010*sw-0.008*lean,breath:1+(0.008+0.010*eA)*b,
+  head:-0.008*sw+0.012*dr+0.004*b2+0.05*jerk+0.075*lean+0.02*lean*S(t*0.5),
+  aShL:aS+0.014*b2+0.012*sw,aElL:aE+0.016*b2-0.05*hot*pulse(t,2.9,0.5),aWrL:RP[2]+0.03*dr-0.12*hot,
+  aShR:-aS-0.014*b2+0.012*sw,aElR:-aE-0.016*b2+0.05*hot*pulse(t+1.1,2.9,0.5),aWrR:-RP[2]-0.03*S(t*0.27+2.4)+0.12*hot};}
+// Celebració per claus. Dreceres simètriques: aSh/aEl/aWr/bSh/bEl/bWr = valor de l'esquerra (la dreta, el contrari);
+// fx/fr = peu esquerre (el dret, el contrari); fy = tots dos peus.
+const SYM={aSh:['aShL','aShR'],aEl:['aElL','aElR'],aWr:['aWrL','aWrR'],bSh:['bShL','bShR'],bEl:['bElL','bElR'],bWr:['bWrL','bWrR'],fx:['fLx','fRx'],fr:['fLr','fRr']};
+const B0=0.36,B1=2.40,GD0=3.05;
+// Celebració segons el caràcter: com més simpàtic, salt més alt i braços més oberts; com més nerviós, més ràpida.
+const GTS=0.86+0.056*PE[1],GDUR=GD0/GTS,GJ=0.6+0.11*PE[0],GO=0.04*(PE[0]-2.5);
+const KEYS=[
+ [0.00,{}],
+ [0.22,{y:48,breath:0.955,head:0.06,aSh:0.10,aEl:-0.60,aWr:-0.2},'io'],          // s'ajup i recull els braços
+ [0.30,{y:20,breath:1.0,aSh:0.55,aEl:-0.2},'i'],
+ [0.36,{y:-22,breath:1.035,head:-0.05,aSh:1.20,aEl:0.25,aWr:0.3,bSh:-0.30,bEl:-0.10,fy:-4},'i'],   // enlaira: canvi al dibuix B
+ [0.52,{y:-142,breath:1.02,head:-0.10,bSh:0.10,bEl:0.05,bWr:0.15,fy:-104,fx:-16,fr:-0.38},'o'],     // dalt de tot, cames recollides
+ [0.68,{y:-6,breath:1.0,head:-0.03,bSh:0.02,bEl:0,fy:0,fx:-6,fr:0},'i'],                            // toca a terra
+ [0.78,{y:42,breath:0.95,head:0.07,bSh:-0.20,bEl:0.50,bWr:0.2,fx:-6},'o'],                          // esmorteeix
+ [0.94,{y:0,breath:1.01,head:-0.06,bSh:0.07,bEl:0,bWr:0},'io'],
+ [1.08,{y:17,x:-7,rot:-0.02,head:0.03,bShL:-0.16,bElL:0.80,bWrL:0.25,bShR:-0.03,bElR:0},'io'],      // puny esquerre
+ [1.22,{y:-3,x:-4,rot:-0.01,head:-0.06,bShL:0.08,bElL:0,bWrL:0},'o'],
+ [1.38,{y:17,x:7,rot:0.02,head:0.03,bShR:0.16,bElR:-0.80,bWrR:-0.25,bShL:0.03,bElL:0},'io'],        // puny dret
+ [1.52,{y:-3,x:4,rot:0.01,head:-0.06,bShR:-0.08,bElR:0,bWrR:0},'o'],
+ [1.68,{y:20,x:0,rot:0,head:0.04,bSh:-0.16,bEl:0.70,bWr:0.2},'io'],                                 // tots dos
+ [1.84,{y:-5,head:-0.10,bSh:0.10,bEl:0,bWr:0},'o'],
+ [2.10,{y:0,rot:0.012,head:-0.07,bSh:0.06,bEl:0.08},'io'],                                          // aguanta
+ [2.30,{y:3,rot:0,head:0,bSh:-0.10,bEl:0.15},'io'],
+ [2.40,{y:2,bSh:-0.32,bEl:0.1,aSh:1.20,aEl:0.3,aWr:0.3,fx:-6},'i'],                                 // baixa: torna al dibuix A
+ [2.62,{y:7,head:0.04,aSh:-0.07,aEl:-0.22,aWr:-0.25,fx:-3},'o'],
+ [2.84,{y:0,head:-0.01,aSh:0.02,aEl:0.05,aWr:0.1,fx:0},'io'],
+ [GD0,{}, 'io']];
+const TR={};CH.forEach(c=>TR[c]=[]);
+KEYS.forEach(([t,v,e])=>{const o={};for(const k in v){if(SYM[k]){o[SYM[k][0]]=v[k];o[SYM[k][1]]=-v[k];}else if(k==='fy'){o.fLy=v[k];o.fRy=v[k];}else o[k]=v[k];}
+  CH.forEach(c=>{if(c in o)TR[c].push([t,o[c],e||'io']);else if(t===0||t===GD0)TR[c].push([t,Z[c],e||'io']);});});
+const EZ={io:u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2,o:u=>1-Math.pow(1-u,2.2),i:u=>Math.pow(u,2.2)};
+function tr(c,t){const k=TR[c];if(t<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(t<=k[i][0]){const a=k[i-1],b=k[i];return a[1]+(b[1]-a[1])*EZ[b[2]]((t-a[0])/(b[0]-a[0]));}return k[k.length-1][1];}
+const LAG={aElL:.03,aElR:.03,bElL:.03,bElR:.03,aWrL:.07,aWrR:.07,bWrL:.07,bWrR:.07,head:.045};
+function gol(t){t*=GTS;const q={rig:t>=B0&&t<B1?'B':'A',blink:0};
+  CH.forEach(c=>{const lag=LAG[c]||0;q[c]=tr(c,Math.max(0,t-lag));});
+  // el salt (entre l'enlairament i l'aterratge) s'escala; les flexions queden igual
+  if(q.y<0){q.y*=GJ;q.fLy*=GJ;q.fRy*=GJ;}
+  if(q.rig==='B'){q.bShL+=GO;q.bShR-=GO;q.eyes='c';q.mouth='c';}
+  // en canviar de dibuix les claus dels braços ja valen el que toca; el retard no ha de creuar el canvi
+  if(q.rig==='B'&&t-B0<0.07)['bElL','bElR','bWrL','bWrR'].forEach(c=>q[c]=tr(c,t));
+  if(q.rig==='A'&&t>=B1&&t-B1<0.07)['aElL','aElR','aWrL','aWrR'].forEach(c=>q[c]=tr(c,t));
+  return q;}
+// ---------- animacions per caràcter ----------
+const nrm=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;};
+// Cinemàtica inversa del braç (dibuix A): posa el canell a T amb el colze cap enfora i la mà apuntant a 'dir' (angle absolut).
+function armIK(s,T,dir,low){const sh=JA['sh'+s],el=JA['el'+s],wr=JA['wr'+s],tip=JA['tip'+s],L1=len(sub(el,sh)),L2=len(sub(wr,el));
+  let v=sub(T,sh),d=Math.min(len(v),L1+L2-0.5);d=Math.max(d,Math.abs(L1-L2)+0.5);
+  const base=ang(v),a=Math.acos(Math.max(-1,Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*d))));
+  const cx=JA.root[0],c1=base+a,c2=base-a,x1=sh[0]+L1*Math.cos(c1),x2=sh[0]+L1*Math.cos(c2);
+  const ka=(low?Math.sin(c1)>Math.sin(c2):Math.abs(x1-cx)>Math.abs(x2-cx))?c1:c2,E=[sh[0]+L1*Math.cos(ka),sh[1]+L1*Math.sin(ka)],Tc=[sh[0]+d*Math.cos(base),sh[1]+d*Math.sin(base)];
+  const rs=nrm(ka-ang(sub(el,sh))),re=nrm(ang(sub(Tc,E))-ang(sub(wr,el))-rs),rw=nrm(dir-ang(sub(tip,wr))-rs-re);
+  return {['aSh'+s]:rs,['aEl'+s]:re,['aWr'+s]:rw};}
+// Braç per angles (dibuix A): aU = graus que el braç se separa del cos (0 = penjant), aF = graus de l'avantbraç per sobre de l'horitzontal cap enfora,
+// (hx,hy) = cap on apunta la mà (x positiu = enfora).
+function armFK(s,aU,aF,hx,hy){const sh=JA['sh'+s],el=JA['el'+s],wr=JA['wr'+s],tip=JA['tip'+s],g=s==='L'?-1:1,d=Math.PI/180;
+  const rs=nrm(Math.atan2(Math.cos(aU*d),g*Math.sin(aU*d))-ang(sub(el,sh))),re=nrm(Math.atan2(-Math.sin(aF*d),g*Math.cos(aF*d))-ang(sub(wr,el))-rs),
+    rw=nrm(Math.atan2(hy,g*hx)-ang(sub(tip,wr))-rs-re);
+  return {['aSh'+s]:rs,['aEl'+s]:re,['aWr'+s]:rw};}
+const bothFK=(aU,aF,hx,hy)=>({...armFK('L',aU,aF,hx,hy),...armFK('R',aU,aF,hx,hy)});
+const sgn={L:-1,R:1};   // L = braç de l'esquerra de la pantalla
+const armPose=(s,dx,dy,ax,ay,low)=>armIK(s,[JA['sh'+s][0]+sgn[s]*dx,JA['sh'+s][1]+dy],Math.atan2(ay,sgn[s]*ax),low);
+const both=(dx,dy,ax,ay,low)=>({...armPose('L',dx,dy,ax,ay,low),...armPose('R',dx,dy,ax,ay,low)});
+function mkTracks(KEYS,end){const T={};CH.forEach(c=>T[c]=[]);
+  KEYS.forEach(([t,v,e])=>{const o={};for(const k in v){if(SYM[k]){o[SYM[k][0]]=v[k];o[SYM[k][1]]=-v[k];}else if(k==='fy'){o.fLy=v[k];o.fRy=v[k];}else o[k]=v[k];}
+    CH.forEach(c=>{if(c in o)T[c].push([t,o[c],e||'io']);else if(t===0||t===end)T[c].push([t,Z[c],e||'io']);});});
+  return (c,t)=>{const k=T[c];if(t<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(t<=k[i][0]){const a=k[i-1],b=k[i];return a[1]+(b[1]-a[1])*EZ[b[2]]((t-a[0])/(b[0]-a[0]));}return k[k.length-1][1];};}
+const hot=Math.max(0,eA-0.5)*2,cold=Math.max(0,0.5-eA)*2;
+
+// --- POLÈMIC: repòs amb les mans a la cintura i repicant de peu; especial = protesta («què xiules?»)
+const hipY=0.50*(JA.root[1]-JA.shL[1]);
+const P_HIP=both(12,hipY,-0.55,1);                            // mans a la cintura, dits cap endins i avall
+const P_OPEN=bothFK(8+8*eA,16+30*eA,0.38,-1);               // braços oberts: colze al costat, avantbraç enfora i amunt
+const P_LOW=bothFK(6+4*eA,6+14*eA,0.42,-0.9);                // el mateix gest, caigut
+const P_POINT=armFK('R',16+6*eA,62+14*eA,0.12,-1);            // aixeca una mà («ei!»)
+function idlePolemic(t){
+  const bf=1.0+0.8*eA,b=S(t*bf),b2=S(t*bf-0.9),per=10-2.5*eA;
+  const w=shift(t,per,1.4),wl=shift(t-0.28,per,1.6),mid=1-w*w;       // pes d'una cama a l'altra, amb pausa; el cap va darrere
+  const free=ez((Math.abs(w)-0.85)/0.15);                               // només repica quan ja està recolzat
+  const burst=pulse(t+0.4,3.9-1.2*eA,2.1+0.5*eA)*free,tap=burst*Math.max(0,S(t*(7+6*eA)))**1.5;
+  const tL=w>0?tap:0,tR=w<0?tap:0;                                      // repica amb el peu que no aguanta el pes
+  const no=hot*pulse(t+2.2,6.3,1.1)*S(t*13);                            // nega amb el cap de tant en tant
+  const look=pulse(t+3.1,7.7,2.6),lk=look*(S(t*0.13)>0?1:-1);           // mira cap a un costat i torna
+  return {...Z,rig:P.X?'X':P.H?'H':'A',blink:(t%(5.2-2.2*eA))<0.14||((t+1.7)%11.3)<0.12?1:0,eyes:eA>=0.55?'a':undefined,
+    x:5.5*w+1.2*nz(t,1),y:2.2*mid-0.8*tap,rot:0.011*w,torso:-0.013*w+0.004*nz(t,4),breath:1+(0.010+0.007*eA)*b,
+    head:-0.03*wl+0.010*b2+0.045*lk-0.02*cold+0.012*nz(t,7),hx:2.5*wl+4.5*lk+5*no,
+    aShL:P_HIP.aShL+0.018*b2,aElL:P_HIP.aElL-0.03*b2,aWrL:P_HIP.aWrL,
+    aShR:P_HIP.aShR-0.018*b2,aElR:P_HIP.aElR+0.03*b2,aWrR:P_HIP.aWrR,
+    fRr:-(0.16+0.12*eA)*tR,fRy:-1.5*tR,fLr:(0.16+0.12*eA)*tL,fLy:-1.5*tL};}
+const PD=3.3,PTS=0.82+0.38*eA,pMo=eA<0.2?0:0.3+0.7*eA;
+const pTr=mkTracks([
+ [0.00,{...P_HIP,x:-7,rot:-0.012,head:0.03}],
+ [0.20,{...P_HIP,x:-3,y:11,breath:0.965,head:0.07},'io'],                       // agafa embranzida
+ [0.44,{...P_OPEN,x:0,rot:0,y:-7-5*eA,breath:1.03,head:-0.07,open:pMo},'o'],              // obre els braços
+ [0.64,{...P_LOW,y:7,head:0.02,open:pMo*0.5},'io'],
+ [0.84,{...P_OPEN,y:-5-4*eA,head:-0.08,open:pMo},'o'],                          // insisteix
+ [1.04,{...P_LOW,y:6,head:0.01,open:pMo*0.4},'io'],
+ [1.36,{...P_LOW,...P_POINT,x:9,rot:0.03,y:-3,head:-0.09,open:pMo},'o'],        // assenyala
+ [1.62,{...P_LOW,...P_POINT,x:7,rot:0.022,y:3,head:-0.05,open:pMo*0.6},'io'],
+ [1.86,{...P_LOW,...P_POINT,x:9,rot:0.03,y:-2,head:-0.09,open:pMo},'io'],
+ [2.06,{...bothFK(7,-62,0.1,1),x:0,rot:0,y:4,head:0.02,open:0},'i'],                        // primer baixa l'avantbraç, sense obrir-se
+ [2.28,{aSh:0.02,aEl:0.04,y:9,breath:0.97,head:0.08,open:0},'o'],              // deixa caure els braços
+ [2.75,{...P_HIP,x:-7,rot:-0.012,y:0,head:0.04},'io'],                          // torna a la cintura
+ [PD,{...P_HIP,x:-7,rot:-0.012,head:0.03},'io']],PD);
+function espPolemic(t){t*=PTS;const q={rig:'A',blink:0};CH.forEach(c=>{q[c]=pTr(c,Math.max(0,t-(LAG[c]||0)));});
+  const w1=Math.max(0,Math.min(1,(t-0.4)/0.1,(2.2-t)/0.15)),w2=Math.max(0,Math.min(1,(t-2.25)/0.1,(3.15-t)/0.2));
+  q.hx=(2+3*eA)*w1*S(t*26)*hot+(4+3*eA)*w2*S(t*13);            // tremola d'indignació; al final nega amb el cap
+  if(t>0.3&&t<2.3){q.mouth='a';if(eA>=0.35)q.eyes='a';}
+  return q;}
+// --- Els altres repòsos (versió normal; les variacions per agressivitat vindran després)
+const ikAbs=(s,x,y,ax,ay,low)=>armIK(s,[x,y],Math.atan2(ay,ax),low),CX=JA.root[0],SHY=(JA.shL[1]+JA.shR[1])/2,TH=JA.root[1]-SHY;
+const mix=(A,B,u)=>{const o={};for(const k in A)o[k]=A[k]+(B[k]-A[k])*u;return o;};
+// MALINTENCIONAT: encorbat, es frega les mans davant del pit i mira de reüll a banda i banda
+const M_A={...armFK('L',5,158,-1,-0.25),...armFK('R',5,172,-1,-0.25)},M_B={...armFK('L',5,172,-1,-0.25),...armFK('R',5,158,-1,-0.25)};   // braç penjant, avantbraços cap endins: les mans es troben davant la panxa
+function idleMalM(t){
+  // malintencionat: mans a la cintura, quiet i vigilant; mira de reüll a banda i banda, s'inclina una mica i somriu per sota el nas
+  const b=S(t*0.85),b2=S(t*0.85-0.9),w=shift(t,15,2.8),wl=shift(t-0.4,15,3.0);
+  const gl=pulse(t+1.5,6.4,2.8),side=S(t*0.16)>0?1:-1,grin=pulse(t+4.2,12.8,2.6),lean=pulse(t+4.0,12.8,3.2);
+  return {...Z,rig:'M',blink:(t%6.1)<0.13?1:0,eyes:'a',mouth:grin>0.35?'c':undefined,
+    x:3.5*w+nz(t,2),y:1.5*(1-w*w)+2.5*lean,rot:0.007*w,torso:-0.008*w+0.012*lean+0.003*nz(t,5),breath:1+0.009*b,
+    head:-0.02*wl+0.010*b2+0.06*gl*side+0.035*lean,hx:2*wl+5.5*gl*side};}
+function idleMal(t){const b=S(t*1.25),rub=pulse(t+0.5,5.4,2.6),u=0.5+0.5*S(t*9)*rub,look=S(t*0.55),sn=pulse(t+3.4,5.4,1.2);
+  return {...Z,rig:'A',blink:(t%4.3)<0.13?1:0,eyes:'a',mouth:sn>0.3?'c':undefined,...mix(M_A,M_B,u),
+    y:5+1.5*sn*Math.abs(S(t*16)),breath:1+0.008*b,rot:0.006*look,torso:0.012*look,head:0.05*look+0.02,hx:7*look};}
+// CARISMÀTIC: pes en una cama, una mà a la cintura, pit enfora; de tant en tant pica l'ullet
+const C_HIP=armPose('L',12,hipY,-0.55,1);
+function idleCar(t){const b=S(t*1.15),b2=S(t*1.15-0.9),sw=S(t*0.33),wk=((t+1.2)%6.5)<0.32,nod=pulse(t+1.35,6.5,0.7);
+  return {...Z,rig:'A',blink:(t%5.9)<0.13?1:0,wink:wk?1:undefined,mouth:'c',...C_HIP,
+    x:9+2*sw,rot:0.022+0.004*sw,torso:-0.012,breath:1+0.014*b,y:-2,
+    head:-0.05+0.01*b2-0.05*nod,hx:2*sw,
+    aShL:C_HIP.aShL+0.02*b2,aElL:C_HIP.aElL-0.03*b2,
+    aShR:-0.05-0.014*b2,aElR:0.10-0.016*b2,aWrR:0.10+0.03*sw,
+    fLx:-12,fLr:-0.10};}
+function idleCarC(t){
+  // carismàtic: pilota sota el braç i l'altra mà saludant; pes que va canviant a poc a poc, somriu, i de tant en tant saluda de veritat i pica l'ullet
+  const b=S(t*1.05),b2=S(t*1.05-0.9),w=shift(t,14,2.8),wl=shift(t-0.35,14,3.0);
+  const hi=pulse(t+0.6,7.2,2.2),wk=((t+2.6)%7.2)<0.30,nod=pulse(t+2.5,7.2,0.8),look=pulse(t+5.0,14.4,2.6);
+  return {...Z,rig:'C',blink:(t%5.3)<0.13?1:0,wink:wk?1:undefined,eyes:'c',mouth:'c',
+    x:3*w+nz(t,2),y:1.2*(1-w*w)-2*hi,rot:0.006*w+0.003*nz(t,4),torso:-0.006*w+0.006*hi,breath:1+0.012*b,
+    wave:-0.04+0.03*b2+0.02*nz(t,7)+hi*(-0.10+0.16*S(t*10.5)),
+    head:-0.018*wl+0.012*b2+0.05*hi-0.04*nod+0.045*look,hx:2*wl+3*hi+4*look};}
+// POPULAR: no para quiet; es balanceja d'un peu a l'altre, mig ballant, amb els braços solts
+function idlePop(t){if(P.P){const b=S(t*1.1),b2=S(t*1.1-0.9),w=shift(t,13,2.6),wl=shift(t-0.35,13,2.9);
+    const look=pulse(t+2,9.2,3.0),nod=pulse(t+6,9.2,1.6)*S(t*6.5);
+    // peu sobre la pilota: cames quietes; el tronc es gronxa amb pausa, respira, i el cap mira a banda i banda i segueix un ritme
+    return {...Z,rig:'P',blink:(t%4.8)<0.13||((t+2.1)%9.7)<0.12?1:0,eyes:'c',mouth:'c',
+      rot:0.009*w+0.004*nz(t,1),torso:0.006*w+0.004*nz(t,6),breath:1+0.011*b,
+      head:0.03*wl+0.012*b2+0.05*look+0.025*nod+0.012*nz(t,3),hx:2.5*wl+3.5*look};}
+  const f=2.5,sw=S(t*f),bo=Math.abs(S(t*f)),b=S(t*1.4);
+  return {...Z,rig:'A',blink:(t%4.6)<0.13?1:0,eyes:'c',mouth:'c',
+    x:10*sw,y:-5*bo,rot:0.018*sw,torso:-0.02*sw,breath:1+0.008*b,head:-0.035*sw+0.02*S(t*f*2),
+    aShL:0.10+0.12*sw,aElL:-0.32-0.10*bo,aWrL:-0.1,aShR:-0.10+0.12*sw,aElR:0.32+0.10*bo,aWrR:0.1,
+    fLy:-7*Math.max(0,sw),fLr:0.10*Math.max(0,sw),fRy:-7*Math.max(0,-sw),fRr:-0.10*Math.max(0,-sw)};}
+// APRECIAT COMPANY D'EQUIP: mans al darrere, tranquil i somrient; es gronxa una mica sobre els talons i assenteix
+const G_BACK=bothFK(7,205,-1,0.5);     // braç penjant, avantbraç cap endins per darrere de l'esquena
+function idleCom(t){const b=S(t*1.0),b2=S(t*1.0-0.9);
+  const up=pulse(t,5.6,2.8),nod=pulse(t+2.3,5.6,1.0)*S((t+2.3)%5.6*Math.PI*2);   // puja de puntetes, baixa, i després assenteix
+  const w=shift(t,17,3.2),wl=shift(t-0.3,17,3.4);
+  return {...Z,rig:P.G?'G':'A',back:1,blink:(t%5.4)<0.14?1:0,mouth:'c',...G_BACK,
+    x:2.5*w+nz(t,2),y:-6*up,rot:0.004*w+0.003*nz(t,5),torso:-0.004*w+0.006*(up-0.3),breath:1+0.012*b,
+    head:-0.012*wl+0.012*b2+0.025*nz(t,3)+0.03*nod,hx:1.5*wl,
+    fLr:0.07*up,fRr:-0.07*up};}
+const IDLES={0:P.M?idleMalM:idleMal,1:idlePolemic,3:P.C?idleCarC:idleCar,4:idlePop,5:idleCom},SPECIALS={};
+const idleC=IDLES[PE[0]]||idle,SP=SPECIALS[PE[0]]||{dur:GDUR,fn:gol};
+const AUTO=/auto=0/.test(location.hash)?1e9:9;                 // l'especial salta sola cada 9 s de repòs
+let mode='idle',t0=performance.now(),g0=0,lastSp=performance.now();
+function frame(now){const t=(now-t0)/1000;let q=idleC(t);
+  if(mode==='idle'&&(now-lastSp)/1000>AUTO){mode='gol';g0=now;setBtn();}
+  if(mode==='gol'){const u=(now-g0)/1000;if(u>=SP.dur){mode='idle';lastSp=now;setBtn();}else{const g=SP.fn(u),w=Math.min(1,u/0.10,(SP.dur-u)/0.25);
+      CH.forEach(c=>{g[c]=q[c]+(g[c]-q[c])*w;});q=g;}}
+  if(ready===total)drawPose(q);
+  requestAnimationFrame(frame);}
+function setBtn(){document.getElementById('b-idle').className=mode==='idle'?'on':'';document.getElementById('b-gol').className=mode==='gol'?'on':'';}
+document.getElementById('b-gol').onclick=()=>{mode='gol';g0=performance.now();setBtn();};
+document.getElementById('b-idle').onclick=()=>{mode='idle';lastSp=performance.now();setBtn();};
+document.getElementById('b-bones').onclick=e=>{showBones=!showBones;e.target.className=showBones?'on':'';};
+// per a captures fixes: #idle=1.2, #gol=1.2 (l'especial del seu caràcter), #cel=1.2 (la celebració), i &ossos, &pers=c,a,h
+const hm=location.hash.match(/(gol|idle|cel)=([\d.]+)/);
+if(hm){document.querySelectorAll('.bar i').forEach(i=>{i.style.transition='none';i.style.width=i.dataset.w+'%';});
+  showBones=/ossos/.test(location.hash);const go=()=>{if(ready<total)return setTimeout(go,30);fit();drawPose(hm[1]==='gol'?SP.fn(+hm[2]):hm[1]==='cel'?gol(+hm[2]):idleC(+hm[2]));document.title='OK';};go();}
+else requestAnimationFrame(frame);
+
+}
+function NOCARD(){document.getElementById('msg').textContent='Encara no hi ha dibuix animat per a aquest jugador.';
+  ['b-idle','b-gol'].forEach(i=>document.getElementById(i).style.display='none');}
+if(!CID)NOCARD();else{const s=document.createElement('script');s.src='cards/'+CID+'.js';
+  s.onload=()=>{if(window.HT_CARD)START(window.HT_CARD);else NOCARD();};s.onerror=NOCARD;document.head.appendChild(s);}
+
+</script></body></html>
