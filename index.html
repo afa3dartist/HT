@@ -618,7 +618,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-24</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-25</span></div>
     <div class="top-btns"><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -898,7 +898,7 @@ function renderSquad(){
       const sk=[['POR','por'],['DEF','def'],['CRE','cre'],['EXT','ext'],['PAS','pas'],['ANO','ano'],['PA','pa']]
         .map(a=>{const v=p[a[1]];return (v&&v>0)?a[0]+' '+v:null;}).filter(Boolean);
       const meta=[esc(p.edat||''),p.aniversari?'aniv '+esc(p.aniversari):'',(p.esp&&p.esp!=='—'&&p.esp!=='')?esc(p.esp):'',p.exClub?'<span style="color:#e0555c">ja no és a l\'equip</span>':(p.htSync?'<span style="color:var(--acc)">HT ✓</span>':'')].filter(Boolean).join(' · ');
-      return `<div class="pl tap${p.rol==='caixa'?' money':''}" onclick="openStats('${p.id}')">
+      return `<div class="pl tap${p.rol==='caixa'?' money':''}" onclick="openCard('${p.id}')">
         <div style="flex:1;min-width:0">
           <div class="nm${p.rol==='caixa'?' money':''}">${p.home?'<span class="heart">♥</span>':''}${p.rol==='caixa'?'<span class="coin sm">$</span>':''}${esc(p.nom)}${plFlags(p)}</div>
           <div class="meta">${meta||'—'}</div>
@@ -927,6 +927,36 @@ function renderSquad(){
   }
   el.innerHTML=html;
 }
+
+// v11-25 · Fitxa animada: en tocar un jugador a Plantilla s'obre el visor (fitxa.html dins d'un iframe a pantalla completa).
+// El dibuix de cada jugador és a cards/<htid>.js; les dades (habilitats, forma…) li arriben per window.name. Lliscar = jugador següent/anterior.
+let CARD={i:0,list:[]};
+function cardOrder(){const o=[];['build','caixa','perif'].forEach(r=>state.players.filter(p=>p.rol===r).sort((a,b)=>b.tsi-a.tsi).forEach(p=>o.push(p)));return o;}
+function cardPL(p){const x=p.htExtra||{},n=v=>+v||0,has=v=>v!=null&&v!=='';
+  const m=String(p.edat||'').match(/(\d+)\D+(\d+)/);
+  const tags=[];if(p.esp&&p.esp!=='—')tags.push(p.esp);if(p.home)tags.push('cor');
+  const estat=[];if(has(p.forma))estat.push(['Forma',n(p.forma),8]);if(has(p.resist))estat.push(['Resistència',n(p.resist),9]);if(has(x.exp))estat.push(['Experiència',n(x.exp),20]);
+  const foot=[['TSI',(+p.tsi||0).toLocaleString('ca')]];if(has(p.sou))foot.push(['Sou',(+p.sou||0).toLocaleString('ca')]);
+  if(has(x.lid))foot.push(['Lideratge',String(x.lid)]);if(has(x.fid))foot.push(['Fidelitat',String(x.fid)]);
+  const d=String(p.dorsal==null?'':p.dorsal);
+  return {num:(/^\d+$/.test(d)&&+d>0&&+d<100)?d:'',nom:p.nom||'',edat:m?m[1]+' anys i '+m[2]+' dies':String(p.edat||''),pais:p.nacionalitat||'',pos:benchAbbr(p)||'',tags,
+    skills:[['Porteria',n(p.por)],['Defensa',n(p.def)],['Creativitat',n(p.cre)],['Extrem',n(p.ext)],['Passades',n(p.pas)],['Anotació',n(p.ano)],['Pilota aturada',n(p.pa)]],estat,foot};}
+function openCard(id){const list=cardOrder(),i=list.findIndex(p=>p.id===id);if(i<0){openStats(id);return;}CARD={i,list};cardShow(0);}
+function cardShow(dir){const p=CARD.list[CARD.i];let ov=document.getElementById('card-ov');
+  if(!ov){ov=document.createElement('div');ov.id='card-ov';ov.style.cssText='position:fixed;inset:0;z-index:90;background:#0e1b16;overflow:hidden';document.body.appendChild(ov);}
+  const f=document.createElement('iframe');f.name=JSON.stringify({pl:cardPL(p),i:CARD.i,n:CARD.list.length});
+  f.src='fitxa.html#id='+(/^\d+$/.test(String(p.htid||''))?p.htid:'');
+  f.style.cssText='position:absolute;left:0;top:env(safe-area-inset-top,0px);width:100%;height:calc(100% - env(safe-area-inset-top,0px));border:0;background:#0e1b16;transition:transform .22s ease,opacity .22s ease';
+  if(dir){f.style.transform='translateX('+(dir*46)+'px)';f.style.opacity='0';}
+  const old=[...ov.querySelectorAll('iframe')];ov.appendChild(f);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transform='';f.style.opacity='1';}));
+  old.forEach(o=>{o.style.opacity='0';setTimeout(()=>o.remove(),240);});}
+function closeCard(){const ov=document.getElementById('card-ov');if(ov)ov.remove();}
+window.addEventListener('message',e=>{const m=e.data,ov=document.getElementById('card-ov');if(!m||m.ht!=='card'||!ov)return;
+  const fr=[...ov.querySelectorAll('iframe')].pop();if(!fr||e.source!==fr.contentWindow)return;
+  if(m.a==='close')closeCard();
+  else if(m.a==='nav'&&(m.d===1||m.d===-1)){const n=CARD.list.length;if(n<2)return;CARD.i=(CARD.i+m.d+n)%n;cardShow(m.d);}
+  else if(m.a==='stats'){const id=CARD.list[CARD.i].id;closeCard();openStats(id);}});
 
 function renderRefs(){
   const el=document.getElementById('refs');
