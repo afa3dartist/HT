@@ -47,6 +47,18 @@
   .acts button{flex:1;height:42px;border-radius:12px;border:1px solid var(--brd);background:var(--card);color:var(--txt);font-family:Oswald;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
   .acts button.on{background:var(--acc);color:#10210f;border-color:var(--acc)}
   .note{font-size:11.5px;color:var(--dim);margin-top:10px;line-height:1.4}
+
+  /* v11-28, disseny B3 "Heroi + dades clau": jugador a dalt a tota l'amplada, nom i dades clau a la dreta, habilitats a sota en dues columnes */
+  .body{display:block}
+  .stage{border-right:0;border-bottom:1px solid var(--brd);min-height:0;height:400px;background:radial-gradient(75% 70% at 29% 100%,#2c5a37 0%,#1a3626 45%,#12231b 100%)}
+  #skills{display:grid;grid-template-columns:1fr 1fr;column-gap:22px;padding:13px 15px 8px}#skills .grp{grid-column:1/-1}
+  .stage .head{position:absolute;left:58%;top:0;right:0;border:0;display:block;z-index:4;pointer-events:none;padding:16px 12px 0 0}
+  .stage .head .nm{font-size:21px;overflow-wrap:anywhere}.stage .head .num:empty{display:none}
+  .stage .head .pos{display:inline-block;margin:12px 0 0;font-size:15px;padding:5px 11px}
+  .stage .tags{position:static;margin-top:10px;flex-direction:row;flex-wrap:wrap}
+  .stage .foot{position:absolute;left:58%;right:14px;bottom:14px;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:row;grid-auto-columns:auto;gap:7px;border:0;z-index:4;pointer-events:none}
+  .stage .foot div{border:1px solid var(--brd);border-radius:10px;background:rgba(10,22,17,.55);padding:7px 4px}
+  .stage .foot div:last-child{border-right:1px solid var(--brd)}
 </style></head><body>
 <div class="wrap">
   <div class="top"><button class="back" id="x-close" aria-label="Tanca">✕</button><div class="ttl">Plantilla</div><div class="sp"></div><button class="back sm" id="x-prev" aria-label="Anterior">‹</button><div class="cnt" id="x-cnt"></div><button class="back sm" id="x-next" aria-label="Següent">›</button></div>
@@ -62,6 +74,7 @@
   
 </div>
 <script>
+{const st=document.querySelector('.stage'),hd=document.querySelector('.head');st.appendChild(hd);const dv=hd.children[1];dv.appendChild(document.getElementById('pos'));dv.appendChild(document.getElementById('tags'));st.appendChild(document.getElementById('foot'));}
 const INFO=(()=>{try{return JSON.parse(window.name||'{}')||{};}catch(e){return {};}})();
 const PL=Object.assign({num:'',nom:'',edat:'',pais:'',pos:'',tags:[],skills:[],estat:[],foot:[]},INFO.pl||{});
 const CID=(location.hash.match(/id=(\d+)/)||[])[1]||'';
@@ -91,7 +104,7 @@ setTimeout(()=>document.querySelectorAll('.bar i').forEach(i=>i.style.width=i.da
 function START(P){
 // ---------- titella amb ossos (v2): dos dibuixos (A braços avall, B celebració) + cames amb genoll i peus fixos ----------
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const VT=(window.VT_BY||{})[(P.pers||[2])[0]]||{x:284,y:-25,w:456,h:1040},VW=Object.assign({},VT,(P.pers||[2])[0]===1?{x:176,w:668}:{x:262,w:492}),VIEW=Object.assign({},VT);let ZO=0;let showBones=false;
+const VT=(window.VT_BY||{})[(P.pers||[2])[0]]||{x:284,y:-25,w:456,h:1040},VW=Object.assign({},VT),VIEW=Object.assign({},VT);let ZO=0;let showBones=false;
 const RIGS=['A','B'].concat(P.solid||[]),IM={};RIGS.forEach(r=>IM[r]={});let ready=0,total=0;
 RIGS.forEach(r=>Object.keys(P[r].parts).forEach(k=>{total++;const i=new Image();i.onload=()=>{ready++;};i.src='data:image/png;base64,'+P[r].parts[k].png;IM[r][k]=i;}));
 function fit(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);if(window.lastQ&&ready===total)drawPose(window.lastQ);}
@@ -142,7 +155,7 @@ function headDraw(r,q){const J=P[r].J,dx=J.neck[0]-JA.neck[0],dy=J.neck[1]-JA.ne
     mark(JA.neck,JA.headTop);});}
 function drawPose(q){window.lastQ=q;
   const W=cv.width,Hc=cv.height;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,Hc);marks.length=0;
-  const sc=Math.min(W/VIEW.w,Hc/VIEW.h),ox=(W-VIEW.w*sc)/2-VIEW.x*sc,oy=(Hc-VIEW.h*sc)-VIEW.y*sc;
+  const sc=Math.min(W/VIEW.w,Hc/VIEW.h),ox=(W-VIEW.w*sc)/2-VIEW.x*sc-W*0.21,oy=(Hc-VIEW.h*sc)-VIEW.y*sc;
   ctx.setTransform(sc,0,0,sc,ox,oy);
   const lift=Math.max(0,-Math.min(q.fLy,q.fRy)),k=1-Math.min(.6,lift/190);
   ctx.fillStyle='rgba(0,0,0,'+(0.34*k).toFixed(3)+')';ctx.beginPath();ctx.ellipse(512+q.x*0.5,962,180*k,24*k,0,0,7);ctx.fill();
@@ -517,7 +530,7 @@ else requestAnimationFrame(frame);
 }
 function NOCARD(){document.getElementById('msg').textContent='Encara no hi ha dibuix animat per a aquest jugador.';
   ['b-idle','b-gol'].forEach(i=>document.getElementById(i).style.display='none');}
-if(!CID)NOCARD();else{const s=document.createElement('script');s.src='cards/'+CID+'.js?v=27';
+if(!CID)NOCARD();else{const s=document.createElement('script');s.src='cards/'+CID+'.js?v=28';
   s.onload=()=>{if(window.HT_CARD)START(window.HT_CARD);else NOCARD();};s.onerror=NOCARD;document.head.appendChild(s);}
 
 </script></body></html>
