@@ -22,7 +22,7 @@
   .nm{font-family:Oswald;font-size:21px;line-height:1.05;font-weight:500;text-transform:uppercase;letter-spacing:.03em}
   .sub{font-size:12px;color:var(--dim);margin-top:3px}
   .pos{margin-left:auto;font-family:Oswald;font-size:13px;border:1px solid var(--acc2);color:var(--acc);border-radius:8px;padding:3px 9px;white-space:nowrap}
-  .body{display:grid;grid-template-columns:44% 56%}
+  .body{display:grid;grid-template-columns:47% 53%}
   .stage{position:relative;background:radial-gradient(120% 70% at 50% 100%,#2c5a37 0%,#1a3626 45%,#12231b 100%);border-right:1px solid var(--brd);min-height:360px}
   .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   .tags{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:5px}
@@ -91,7 +91,7 @@ setTimeout(()=>document.querySelectorAll('.bar i').forEach(i=>i.style.width=i.da
 function START(P){
 // ---------- titella amb ossos (v2): dos dibuixos (A braços avall, B celebració) + cames amb genoll i peus fixos ----------
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const VIEW={x:205,y:-110,w:615,h:1120};let showBones=false;
+const VW={x:205,y:-110,w:615,h:1120},VT=(window.VT_BY||{})[(P.pers||[2])[0]]||{x:284,y:-25,w:456,h:1040},VIEW=Object.assign({},VT);let ZO=0;let showBones=false;
 const RIGS=['A','B'].concat(P.solid||[]),IM={};RIGS.forEach(r=>IM[r]={});let ready=0,total=0;
 RIGS.forEach(r=>Object.keys(P[r].parts).forEach(k=>{total++;const i=new Image();i.onload=()=>{ready++;};i.src='data:image/png;base64,'+P[r].parts[k].png;IM[r][k]=i;}));
 function fit(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);if(window.lastQ&&ready===total)drawPose(window.lastQ);}
@@ -119,6 +119,10 @@ function leg(s,H,f){const h0=JA['hip'+s],k0=JA['knee'+s],a0=JA['ank'+s],L1=len(s
 function at(p,rot,p0,fn){ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(rot);ctx.translate(-p0[0],-p0[1]);fn();ctx.restore();}
 function neckFill(J){if(!P.neck)return;ctx.fillStyle=P.neck.col;ctx.fillRect(J.neck[0]+P.neck.dx-P.neck.w/2,J.neck[1]-26,P.neck.w,78);}
 const FACE=P.face||null;
+// pilota solta (especial del popular): b.x,b.y = desplaçament respecte d'on reposa al dibuix, b.r = gir
+function ballDraw(b){const p=P.P.parts.ball,im=IM.P.ball,cx=p.x+im.width/2,cy=p.y+im.height/2,gy=cy+im.height/2-4,k=1-Math.min(.65,-b.y/420);
+  if(b.y<-6){ctx.fillStyle='rgba(0,0,0,'+(0.30*k).toFixed(3)+')';ctx.beginPath();ctx.ellipse(cx+b.x,gy,im.width*0.46*k,9*k,0,0,7);ctx.fill();}
+  ctx.save();ctx.translate(cx+b.x,cy+b.y);ctx.rotate(b.r||0);ctx.drawImage(im,-im.width/2,-im.height/2);ctx.restore();}
 function mouthOpen(o){const m=P.mouth;if(!m)return;const w=m[2]*(0.34+0.10*o),h=Math.max(3,m[2]*0.36*o);
   ctx.save();ctx.beginPath();ctx.ellipse(m[0],m[1],w,h,0,0,7);ctx.fillStyle='#3a1216';ctx.fill();ctx.clip();
   ctx.fillStyle='#f4f1ea';ctx.fillRect(m[0]-w,m[1]-h,2*w,h*0.42);
@@ -145,7 +149,7 @@ function drawPose(q){window.lastQ=q;
   const R0=JA.root,c=Math.cos(q.rot),sn=Math.sin(q.rot);
   const world=p=>{const dx=p[0]-R0[0],dy=p[1]-R0[1];return [R0[0]+q.x+dx*c-dy*sn,R0[1]+q.y+dx*sn+dy*c];};
   const legs=[leg('L',world(JA.hipL),{x:q.fLx,y:q.fLy,r:q.fLr}),leg('R',world(JA.hipR),{x:q.fRx,y:q.fRy,r:q.fRr})];
-  const FULLR=(P.full||[]).includes(q.rig);if(FULLR)part(q.rig,'legs');
+  const FULLR=(P.full||[]).includes(q.rig)&&!q.ik;if(q.ball&&!q.ball.front)ballDraw(q.ball);if(FULLR)part(q.rig,'legs');
   if(!FULLR)legs.forEach(l=>{ctx.save();ctx.translate(l.K[0],l.K[1]);ctx.rotate(l.sh);ctx.scale(1,l.ss);ctx.translate(-JA['knee'+l.s][0],-JA['knee'+l.s][1]);part('A','shin'+l.s);ctx.restore();
     at(l.T,l.fr,JA['ank'+l.s],()=>{part('A','foot'+l.s);});});
   if(!FULLR)legs.forEach(l=>{disc(l.K,R.knee,P.cols.skin);at(l.H,l.th,JA['hip'+l.s],()=>{part('A','thigh'+l.s);});
@@ -163,10 +167,13 @@ function drawPose(q){window.lastQ=q;
       arm('B','L',{sh:q.bShL,el:q.bElL,wr:q.bWrL});arm('B','R',{sh:q.bShR,el:q.bElR,wr:q.bWrR});
       neckFill(JB);part('B','torso');mark(R0,JB.neck);
       headDraw('B',q);
-    }else{neckFill(P[q.rig].J);part(q.rig,'torso');
+    }else{neckFill(P[q.rig].J);
+      if(q.ik){ctx.save();ctx.beginPath();ctx.rect(0,R0[1]-69,1024,400);ctx.rect(JA.hipL[0]-28,R0[1]-110,JA.hipR[0]-JA.hipL[0]+56,42);ctx.clip();part('A','torso');ctx.restore();}   // pelvis dels pantalons sota el tronc, perquè les cuixes articulades no deixin forats
+      part(q.rig,q.ik&&P[q.rig].parts.top?'top':'torso');
       if(P[q.rig].parts.wave){const wv=P[q.rig].J.wv;ctx.save();ctx.translate(wv[0],wv[1]);ctx.rotate(q.wave||0);ctx.translate(-wv[0],-wv[1]);part(q.rig,'wave');ctx.restore();}
       headDraw(q.rig,q);}   // postura sencera en una sola peça
     });});
+  if(q.ball&&q.ball.front){ctx.translate(-q.x,-q.y);ballDraw(q.ball);}
   if(showBones){ctx.setTransform(1,0,0,1,0,0);const d=window.devicePixelRatio||1;
     marks.forEach(([a,b])=>{if(b){ctx.strokeStyle='rgba(255,235,90,.95)';ctx.lineWidth=2.2*d;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}});
     marks.forEach(([a])=>{ctx.fillStyle='#fff';ctx.strokeStyle='#1a1a1a';ctx.lineWidth=1.5*d;ctx.beginPath();ctx.arc(a[0],a[1],3.6*d,0,7);ctx.fill();ctx.stroke();});}
@@ -363,13 +370,136 @@ function idleCom(t){const b=S(t*1.0),b2=S(t*1.0-0.9);
     x:2.5*w+nz(t,2),y:-6*up,rot:0.004*w+0.003*nz(t,5),torso:-0.004*w+0.006*(up-0.3),breath:1+0.012*b,
     head:-0.012*wl+0.012*b2+0.025*nz(t,3)+0.03*nod,hx:1.5*wl,
     fLr:0.07*up,fRr:-0.07*up};}
-const IDLES={0:P.M?idleMalM:idleMal,1:idlePolemic,3:P.C?idleCarC:idleCar,4:idlePop,5:idleCom},SPECIALS={};
+// ESPECIAL AGRADABLE: s'ajup un pèl, aixeca el polze amb un rebot, el remarca dues vegades fent que sí amb el cap, pica l'ullet i torna al repòs
+function espAgr(u,q0){q0=q0||idle(0);const D=3.0,A0=0.16,A1=D-0.18;
+  if(u<A0||u>=A1){const k=u<A0?Math.sin(u/A0*Math.PI/2):Math.sin((D-u)/(D-A1)*Math.PI/2);   // anticipació / recollida, amb els braços del repòs
+    return {...q0,y:q0.y+7*k,breath:q0.breath-0.035*k,head:q0.head+0.03*k};}
+  const v=u-A0,e=Math.exp(-7.5*v),sp=e*Math.cos(17*v),out=Math.min(1,(A1-u)/0.22);
+  const pump=(v>0.75&&v<1.75)?Math.sin((v-0.75)*Math.PI*2*2)*Math.sin((v-0.75)*Math.PI):0;        // dos cops de polze
+  const nod=(v>0.75&&v<1.75)?Math.max(0,Math.sin((v-0.75)*Math.PI*2*2)):0;
+  return {...Z,rig:'T',blink:0,wink:(v>1.85&&v<2.2)?1:undefined,eyes:'c',mouth:'c',
+    x:q0.x,y:-9*sp-1.5*pump+5*(1-out),rot:0.012*sp,torso:-0.012+0.02*sp,breath:1+0.05*sp+0.006*pump-0.03*(1-out),
+    wave:-0.42*sp+0.07*pump-0.25*(1-out),
+    head:0.035-0.05*sp+0.055*nod+0.02*S(v*1.7),hx:-3+2*sp};}
+// ESPECIAL CARISMÀTIC: es posa la pilota al dit i la fa girar; l'equilibra amb petits moviments, mira la pilota, després mira endavant i pica l'ullet
+function espCar(u,q0){q0=q0||idleC(0);const D=3.8,A0=0.16,A1=D-0.18;
+  if(u<A0||u>=A1){const k=u<A0?Math.sin(u/A0*Math.PI/2):Math.sin((D-u)/(D-A1)*Math.PI/2);
+    return {...q0,y:q0.y+7*k,breath:q0.breath-0.035*k};}
+  const v=u-A0,e=Math.exp(-7*v),sp=e*Math.cos(16*v),out=Math.min(1,(A1-u)/0.22);
+  const up=Math.max(0,1-Math.abs(v-0.7)/0.7),bal=S(v*5.2)+0.5*S(v*8.3+1);                    // mira la pilota al principi; balanceig d'equilibri
+  return {...Z,rig:'F',blink:0,wink:(v>2.35&&v<2.75)?1:undefined,eyes:'c',mouth:'c',
+    x:q0.x+2.2*bal*out,y:-8*sp+5*(1-out)-1.2*Math.abs(S(v*5.2)),rot:0.008*bal+0.012*sp,torso:0.006*bal+0.018*sp,breath:1+0.045*sp-0.03*(1-out),
+    wave:v*v*4+v*9,
+    head:-0.07*up+0.03*(1-up)+0.012*bal,hx:-5*up+2*(1-up)};}
+// CARISMÀTIC (repòs nou): pilota sota el braç i l'altra mà relaxada; pes que va canviant a poc a poc, somriu i mira al voltant
+function idleCarK(t){const b=S(t*1.05),b2=S(t*1.05-0.9),w=shift(t,14,2.8),wl=shift(t-0.35,14,3.0);
+  const wk=((t+2.6)%9.4)<0.30,nod=pulse(t+2.5,9.4,0.8),look=pulse(t+5.0,14.4,2.6);
+  return {...Z,rig:'K',blink:(t%5.3)<0.13?1:0,wink:wk?1:undefined,eyes:'c',mouth:'c',
+    x:3*w+nz(t,2),y:1.2*(1-w*w),rot:0.006*w+0.003*nz(t,4),torso:-0.006*w,breath:1+0.012*b,
+    head:-0.018*wl+0.012*b2-0.04*nod+0.045*look,hx:2*wl+4*look};}
+// ESPECIAL CARISMÀTIC: aixeca la mà i saluda (el dibuix de la mà alçada), amb el cap inclinat i una picada d'ullet al final
+function espWave(u,q0){q0=q0||idleCarK(0);const D=3.4,A0=0.16,A1=D-0.18;
+  if(u<A0||u>=A1){const k=u<A0?Math.sin(u/A0*Math.PI/2):Math.sin((D-u)/(D-A1)*Math.PI/2);
+    return {...q0,y:q0.y+6*k,breath:q0.breath-0.03*k};}
+  const v=u-A0,e=Math.exp(-7*v),sp=e*Math.cos(16*v),out=Math.min(1,(A1-u)/0.22),L=A1-A0;
+  const env=Math.min(1,v/0.25,(L-v)/0.35),wv=env*S(v*10.5);
+  return {...Z,rig:'C',blink:0,wink:(v>2.2&&v<2.55)?1:undefined,eyes:'c',mouth:'c',
+    x:q0.x+3*env,y:-7*sp-2*env+4*(1-out),rot:0.012*sp+0.006*env,torso:0.016*sp+0.008*env,breath:1+0.04*sp-0.025*(1-out),
+    wave:0.30*sp-0.02+0.15*wv-0.2*(1-out),
+    head:0.05*env+0.02*S(v*2.1),hx:3*env};}
+const sst=(x,a,b)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k);};
+// ESPECIAL POLÈMIC: descreua els braços i protesta: arronsa les espatlles tres cops amb les mans obertes, cridant i fent que no amb el cap
+function espPol(u,q0){q0=q0||idlePolemic(0);const D=3.3,A0=0.16,A1=D-0.18;
+  if(u<A0||u>=A1){const k=u<A0?Math.sin(u/A0*Math.PI/2):Math.sin((D-u)/(D-A1)*Math.PI/2);
+    return {...q0,y:q0.y+7*k,breath:q0.breath-0.035*k};}
+  const v=u-A0,e=Math.exp(-7*v),sp=e*Math.cos(16*v),out=Math.min(1,(A1-u)/0.22),L=A1-A0;
+  const env=Math.min(1,v/0.2,(L-v)/0.4),pump=env*Math.max(0,S(v*6.6-0.4))**1.5,no=env*S(v*9.5);
+  return {...Z,rig:'R',blink:0,eyes:'a',mouth:'a',open:env>0.5?0.35+0.3*Math.max(0,S(v*6.6-0.4)):0,
+    x:q0.x+1.5*no,y:-8*sp-6*pump+4*(1-out),rot:0.012*sp+0.006*no,torso:0.016*sp-0.01*pump,breath:1+0.045*sp+0.03*pump-0.03*(1-out),
+    head:0.03*no-0.03*pump,hx:5*no};}
+// ESPECIAL MALINTENCIONAT: es porta el polze al coll i el cap hi passa a poc a poc d'un costat a l'altre, amb la mirada fixa; acaba amb un cop de cap sec
+function espMal(u,q0){q0=q0||idleC(0);const D=3.6,A0=0.16,A1=D-0.18;
+  if(u<A0||u>=A1){const k=u<A0?Math.sin(u/A0*Math.PI/2):Math.sin((D-u)/(D-A1)*Math.PI/2);
+    return {...q0,y:q0.y+6*k,breath:q0.breath-0.03*k};}
+  const v=u-A0,e=Math.exp(-8*v),sp=e*Math.cos(15*v),out=Math.min(1,(A1-u)/0.22);
+  const sl=sst(v,0.55,1.75),nod=pulse(Math.max(0,v-2.15),99,0.45);
+  return {...Z,rig:'N',blink:0,eyes:'a',mouth:'a',
+    x:q0.x-2+4*sl,y:-6*sp+3+4*(1-out),rot:0.010*sp-0.012+0.024*sl,torso:0.012*sp+0.012-0.02*sl,breath:1+0.035*sp-0.03*(1-out),
+    head:-0.075+0.15*sl+0.07*nod,hx:-9+17*sl};}
+// ESPECIAL MALINTENCIONAT (nou): aixeca el puny dret i el sacseja cridant, amb el cos que acompanya cada cop
+function espFist(u,q0){q0=q0||idleC(0);const D=3.4,A0=0.16,A1=D-0.18;
+  if(u<A0||u>=A1){const k=u<A0?Math.sin(u/A0*Math.PI/2):Math.sin((D-u)/(D-A1)*Math.PI/2);
+    return {...q0,y:q0.y+7*k,breath:q0.breath-0.035*k};}
+  const v=u-A0,e=Math.exp(-7*v),sp=e*Math.cos(16*v),out=Math.min(1,(A1-u)/0.22),L=A1-A0;
+  const env=Math.min(1,v/0.2,(L-v)/0.4),sh=env*S(v*13),hit=env*Math.max(0,S(v*13));
+  return {...Z,rig:'U',blink:0,eyes:'a',mouth:'a',open:env>0.4?0.45+0.35*Math.max(0,S(v*6.5)):0,
+    x:q0.x-2*env+1.2*sh,y:-8*sp-3*hit+4*(1-out),rot:0.012*sp-0.012*env+0.006*sh,torso:0.016*sp-0.012*env,breath:1+0.045*sp+0.012*hit-0.03*(1-out),
+    wave:-0.24*sp+0.10*sh-0.12*(1-out),
+    head:-0.04*env+0.02*sh,hx:-4*env+1.5*sh};}
+// ESPECIAL POPULAR: fa rodar la pilota amb la sola, se l'aixeca i fa tres tocs amb el peu; la deixa caure, la trepitja i torna al repòs.
+// El tronc és el del repòs (rig P) i les cames passen a ser les articulades (ik) mentre dura; la pilota és una peça solta.
+const TF={x:-48,y:-68,r:0.45};                       // peu sobre la pilota, com al dibuix de repòs
+const kfi=(K,t)=>{if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<=K[i][0]){const a=K[i-1],b=K[i];return a[1]+(b[1]-a[1])*ez((t-a[0])/(b[0]-a[0]));}return K[K.length-1][1];};
+const TC=[0.30,0.98,1.58,2.25,2.90],TBX=-26,TBY=-128,TAP=[-330,-345,-395,-320];   // instants de contacte; pilota al toc; alçada de cada vol
+const TKX=[[0,TF.x],[0.18,-13],[0.25,-50],[0.30,-45],[0.42,-38]],TKY=[[0,TF.y],[0.18,TF.y],[0.25,-30],[0.30,-45],[0.42,-70]],TKR=[[0,TF.r],[0.18,TF.r],[0.25,0.1],[0.30,-0.2],[0.42,-0.25]];
+[1,2,3].forEach(i=>{const c=TC[i];TKX.push([c-0.20,-30],[c,-30],[c+0.12,-30]);TKY.push([c-0.20,-55],[c,-105],[c+0.12,-118]);TKR.push([c-0.20,0],[c,-0.2],[c+0.12,-0.25]);});
+TKX.push([TC[4]-0.12,5],[TC[4]+0.02,5],[TC[4]+0.24,TF.x]);TKY.push([TC[4]-0.12,-125],[TC[4]+0.02,-125],[TC[4]+0.24,TF.y]);TKR.push([TC[4]-0.12,0.2],[TC[4]+0.02,0.2],[TC[4]+0.24,TF.r]);
+function fly(ya,yb,ap,s){const ra=Math.sqrt(ya-ap),rb=Math.sqrt(yb-ap),sa=ra/(ra+rb);return s<sa?ap+(ya-ap)*((sa-s)/sa)**2:ap+(yb-ap)*((s-sa)/(1-sa))**2;}
+function tocsBall(v){const c=TC;let x=0,y=0,r=0;
+  if(v<c[0]){const k=ez(Math.min(1,v/0.18));x=22*k;r=0.39*k;}
+  else if(v<c[4]){const i=v<c[1]?0:v<c[2]?1:v<c[3]?2:3,s=(v-c[i])/(c[i+1]-c[i]),xa=i?TBX:22,xb=i<3?TBX:0,ya=i?TBY:0,yb=i<3?TBY:0;
+    x=xa+(xb-xa)*s+(i===1?-7:i===2?6:0)*Math.sin(s*Math.PI);y=fly(ya,yb,TAP[i],s);const S2=(v-c[0])/(c[4]-c[0]);r=0.39*(1-S2)+4*Math.PI*S2;}
+  else{const s=(v-c[4])/0.22;y=s<1?-34*4*s*(1-s):0;}
+  return {x,y,r,front:y<-24};}
+function espTocs(u,q0){q0=q0||idleC(0);const D=3.7,A0=0.16,A1=D-0.25;
+  if(u<A0||u>=A1){const k=u<A0?Math.sin(u/A0*Math.PI/2):Math.sin((D-u)/(D-A1)*Math.PI/2);
+    return {...q0,breath:q0.breath-0.03*k,head:q0.head+0.03*k};}
+  const v=u-A0,L=A1-A0,env=Math.min(1,v/0.3,(L-v)/0.3),b=tocsBall(v),hgt=Math.min(1,-b.y/400);
+  let kp=0;for(let i=1;i<4;i++)kp+=Math.exp(-(((v-TC[i])/0.10)**2));
+  return {...Z,rig:'P',ik:1,ball:b,blink:0,eyes:'c',mouth:'c',
+    x:5*env,y:-5*kp+2*env,rot:0.010*env+0.012*kp,torso:-0.008*env-0.006*kp,breath:1+0.012*kp,
+    fLx:kfi(TKX,v),fLy:kfi(TKY,v),fLr:kfi(TKR,v),
+    head:0.085*env-0.07*hgt*env,hx:-4*env};}
+// ESPECIAL POPULAR (V): trepitja la pilota endavant i enrere amb la sola i aixeca la ma fent la V de victoria (rig V, cames articulades).
+function espVic(u,q0){q0=q0||idleC(0);const D=3.8,A0=0.16,A1=D-0.25;
+  if(u<A0||u>=A1){const k=u<A0?Math.sin(u/A0*Math.PI/2):Math.sin((D-u)/(D-A1)*Math.PI/2);
+    return {...q0,breath:q0.breath-0.03*k};}
+  const v=u-A0,L=A1-A0,e=Math.exp(-7*v),sp=e*Math.cos(16*v),out=Math.min(1,(A1-u)/0.22),env=Math.min(1,v/0.35,(L-v)/0.35);
+  const ro=env*Math.sin(v*2*Math.PI/1.05),bx=20*ro,wg=env*S(v*7.5)*(v>0.6?1:0);
+  return {...Z,rig:'V',ik:1,ball:{x:bx,y:0,r:bx/56,front:false},blink:0,wink:(v>1.9&&v<2.3)?1:undefined,eyes:'c',mouth:'c',
+    x:2*env+1.5*ro,y:-7*sp+3*(1-out),rot:0.010*sp+0.006*ro,torso:0.014*sp-0.005*ro,breath:1+0.04*sp-0.02*(1-out),
+    fLx:TF.x+34*ro,fLy:TF.y+5*ro*ro,fLr:TF.r-0.10*ro,
+    wave:-0.22*sp+0.07*wg-0.10*(1-out),
+    head:-0.03*env+0.02*wg,hx:-2*env};}
+// ESPECIAL APRECIAT COMPANY: mà a l'escut i, amb l'altra, assenyala un company dues vegades fent que sí amb el cap; acaba amb una picada d'ullet
+function espApr(u,q0){q0=q0||idleC(0);const D=3.4,A0=0.16,A1=D-0.18;
+  if(u<A0||u>=A1){const k=u<A0?Math.sin(u/A0*Math.PI/2):Math.sin((D-u)/(D-A1)*Math.PI/2);
+    return {...q0,y:q0.y+7*k,breath:q0.breath-0.035*k};}
+  const v=u-A0,e=Math.exp(-7*v),sp=e*Math.cos(16*v),out=Math.min(1,(A1-u)/0.22);
+  const pt=pulse(Math.max(0,v-0.7),0.75,0.5)*(v>0.7&&v<2.2?1:0),nod=pulse(Math.max(0,v-0.8),0.75,0.45)*(v>0.8&&v<2.3?1:0);
+  return {...Z,rig:'E',blink:0,wink:(v>2.35&&v<2.7)?1:undefined,eyes:'c',mouth:'c',
+    x:q0.x+2*pt,y:-8*sp-1.5*pt+4*(1-out),rot:0.012*sp+0.008*pt,torso:0.016*sp+0.006*pt,breath:1+0.045*sp-0.03*(1-out),
+    wave:-0.26*sp+0.15*pt-0.12*(1-out),
+    head:0.03+0.05*nod+0.02*pt,hx:3+2*pt};}
+// ESPECIAL APRECIAT (reverencia): ma al pit i s'inclina donant les gracies, amb els ulls tancats; s'aixeca i somriu (rig W).
+function espBow(u,q0){q0=q0||idleC(0);const D=3.6,A0=0.16,A1=D-0.18;
+  if(u<A0||u>=A1){const k=u<A0?Math.sin(u/A0*Math.PI/2):Math.sin((D-u)/(D-A1)*Math.PI/2);
+    return {...q0,y:q0.y+7*k,breath:q0.breath-0.035*k};}
+  const v=u-A0,e=Math.exp(-7*v),sp=e*Math.cos(16*v),out=Math.min(1,(A1-u)/0.22);
+  const bw=kfi([[0,0],[0.55,0],[1.05,1],[1.85,1],[2.35,0],[9,0]],v),b2=kfi([[0,0],[2.45,0],[2.65,0.35],[2.9,0],[9,0]],v);
+  return {...Z,rig:'W',blink:bw>0.35?1:0,eyes:'c',mouth:'c',
+    x:q0.x,y:-8*sp+2*bw+4*(1-out),rot:0.012*sp,torso:0.016*sp,breath:1+0.045*sp-0.17*bw-0.04*b2-0.03*(1-out),
+    head:0.06*bw,hx:3*bw};}
+const IDLES={0:P.M?idleMalM:idleMal,1:idlePolemic,3:P.K?idleCarK:P.C?idleCarC:idleCar,4:idlePop,5:idleCom},SPECIALS={};if(P.R)SPECIALS[1]={dur:3.3,fn:espPol};if(P.U)SPECIALS[0]={dur:3.4,fn:espFist};if(P.P&&P.P.parts.ball)SPECIALS[4]={dur:3.7,fn:espTocs};if(P.V&&P.V.parts.top&&P.P&&P.P.parts.ball&&!/tocs/.test(location.hash))SPECIALS[4]={dur:3.8,fn:espVic};if(P.E)SPECIALS[5]={dur:3.4,fn:espApr};if(P.W)SPECIALS[5]={dur:3.6,fn:espBow};if(P.T)SPECIALS[2]={dur:3.0,fn:espAgr};if(P.K&&P.C)SPECIALS[3]={dur:3.4,fn:espWave};
 const idleC=IDLES[PE[0]]||idle,SP=SPECIALS[PE[0]]||{dur:GDUR,fn:gol};
 const AUTO=/auto=0/.test(location.hash)?1e9:9;                 // l'especial salta sola cada 9 s de repòs
 let mode='idle',t0=performance.now(),g0=0,lastSp=performance.now();
+const IKT=(location.hash.match(/ikt=([-\d.,]+)/)||[0,''])[1].split(',').map(Number);
 function frame(now){const t=(now-t0)/1000;let q=idleC(t);
+  ZO+=((mode==='gol'?1:0)-ZO)*0.14;for(const k in VT)VIEW[k]=VT[k]+(VW[k]-VT[k])*ZO;
+  if(IKT.length===3){if(ready===total)drawPose({...Z,rig:'P',ik:1,ball:{x:0,y:0,r:0},eyes:'c',mouth:'c',blink:0,fLx:IKT[0],fLy:IKT[1],fLr:IKT[2]});requestAnimationFrame(frame);return;}
   if(mode==='idle'&&(now-lastSp)/1000>AUTO){mode='gol';g0=now;setBtn();}
-  if(mode==='gol'){const u=(now-g0)/1000;if(u>=SP.dur){mode='idle';lastSp=now;setBtn();}else{const g=SP.fn(u),w=Math.min(1,u/0.10,(SP.dur-u)/0.25);
+  if(mode==='gol'){const u=(now-g0)/1000;if(u>=SP.dur){mode='idle';lastSp=now;setBtn();}else{const g=SP.fn(u,q),w=Math.min(1,u/0.10,(SP.dur-u)/0.25);
       CH.forEach(c=>{g[c]=q[c]+(g[c]-q[c])*w;});q=g;}}
   if(ready===total)drawPose(q);
   requestAnimationFrame(frame);}
@@ -380,7 +510,7 @@ document.getElementById('b-bones').onclick=e=>{showBones=!showBones;e.target.cla
 // per a captures fixes: #idle=1.2, #gol=1.2 (l'especial del seu caràcter), #cel=1.2 (la celebració), i &ossos, &pers=c,a,h
 const hm=location.hash.match(/(gol|idle|cel)=([\d.]+)/);
 if(hm){document.querySelectorAll('.bar i').forEach(i=>{i.style.transition='none';i.style.width=i.dataset.w+'%';});
-  showBones=/ossos/.test(location.hash);const go=()=>{if(ready<total)return setTimeout(go,30);fit();drawPose(hm[1]==='gol'?SP.fn(+hm[2]):hm[1]==='cel'?gol(+hm[2]):idleC(+hm[2]));document.title='OK';};go();}
+  showBones=/ossos/.test(location.hash);if(hm[1]!=='idle')Object.assign(VIEW,VW);const go=()=>{if(ready<total)return setTimeout(go,30);fit();drawPose(hm[1]==='gol'?SP.fn(+hm[2]):hm[1]==='cel'?gol(+hm[2]):idleC(+hm[2]));document.title='OK';};go();}
 else requestAnimationFrame(frame);
 
 }
