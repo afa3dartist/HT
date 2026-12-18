@@ -12,7 +12,7 @@
   .top .sp{flex:1}.top .cnt{font-family:Oswald;font-size:13px;color:var(--dim);letter-spacing:.06em}
   .top .back.sm{width:34px;height:34px;font-size:17px}
   .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font-size:12px;color:var(--dim);line-height:1.4}
-  #b-bones{display:none}
+  #b-bones,#b-idle,#b-gol{display:none}.stage{cursor:pointer}
   .top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
   .back{width:38px;height:38px;border-radius:11px;border:1px solid var(--brd);background:var(--card);color:var(--txt);font-size:18px}
   .ttl{font-family:Oswald;letter-spacing:.08em;text-transform:uppercase;font-size:13px;color:var(--dim)}
@@ -91,7 +91,7 @@ setTimeout(()=>document.querySelectorAll('.bar i').forEach(i=>i.style.width=i.da
 function START(P){
 // ---------- titella amb ossos (v2): dos dibuixos (A braços avall, B celebració) + cames amb genoll i peus fixos ----------
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-const VW={x:205,y:-110,w:615,h:1120},VT=(window.VT_BY||{})[(P.pers||[2])[0]]||{x:284,y:-25,w:456,h:1040},VIEW=Object.assign({},VT);let ZO=0;let showBones=false;
+const VT=(window.VT_BY||{})[(P.pers||[2])[0]]||{x:284,y:-25,w:456,h:1040},VW=Object.assign({},VT,(P.pers||[2])[0]===1?{x:176,w:668}:{x:262,w:492}),VIEW=Object.assign({},VT);let ZO=0;let showBones=false;
 const RIGS=['A','B'].concat(P.solid||[]),IM={};RIGS.forEach(r=>IM[r]={});let ready=0,total=0;
 RIGS.forEach(r=>Object.keys(P[r].parts).forEach(k=>{total++;const i=new Image();i.onload=()=>{ready++;};i.src='data:image/png;base64,'+P[r].parts[k].png;IM[r][k]=i;}));
 function fit(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);if(window.lastQ&&ready===total)drawPose(window.lastQ);}
@@ -505,6 +505,7 @@ function frame(now){const t=(now-t0)/1000;let q=idleC(t);
   requestAnimationFrame(frame);}
 function setBtn(){document.getElementById('b-idle').className=mode==='idle'?'on':'';document.getElementById('b-gol').className=mode==='gol'?'on':'';}
 document.getElementById('b-gol').onclick=()=>{mode='gol';g0=performance.now();setBtn();};
+document.querySelector('.stage').onclick=()=>{if(mode!=='gol'&&SP){mode='gol';g0=performance.now();setBtn();}};
 document.getElementById('b-idle').onclick=()=>{mode='idle';lastSp=performance.now();setBtn();};
 document.getElementById('b-bones').onclick=e=>{showBones=!showBones;e.target.className=showBones?'on':'';};
 // per a captures fixes: #idle=1.2, #gol=1.2 (l'especial del seu caràcter), #cel=1.2 (la celebració), i &ossos, &pers=c,a,h
@@ -516,7 +517,7 @@ else requestAnimationFrame(frame);
 }
 function NOCARD(){document.getElementById('msg').textContent='Encara no hi ha dibuix animat per a aquest jugador.';
   ['b-idle','b-gol'].forEach(i=>document.getElementById(i).style.display='none');}
-if(!CID)NOCARD();else{const s=document.createElement('script');s.src='cards/'+CID+'.js';
+if(!CID)NOCARD();else{const s=document.createElement('script');s.src='cards/'+CID+'.js?v=27';
   s.onload=()=>{if(window.HT_CARD)START(window.HT_CARD);else NOCARD();};s.onerror=NOCARD;document.head.appendChild(s);}
 
 </script></body></html>
