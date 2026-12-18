@@ -67,6 +67,7 @@
   .bar u{position:absolute;top:0;height:100%;background:var(--warn);width:0;transition:width .7s cubic-bezier(.2,.8,.2,1) .25s}
   .sk-l small.up{color:var(--warn);font-family:Oswald;font-size:12px;margin-left:5px}
   .ups{grid-column:1/-1;font-size:12.5px;line-height:1.5;margin-bottom:6px}.ups b{font-weight:600}.ups span{color:var(--dim)}
+  .psel{grid-column:1/-1;margin:2px 0 10px}.psel select{width:100%;font-family:Inter,system-ui,sans-serif;font-size:14px;padding:9px 10px;border-radius:10px;border:1px solid var(--brd);background:#12231b;color:var(--txt,#e8f0ea)}
   .pnote{grid-column:1/-1;font-size:10.5px;color:var(--dim);line-height:1.4;margin:2px 0 6px}
 </style></head><body>
 <div class="wrap">
@@ -111,15 +112,19 @@ document.getElementById('foot').innerHTML=PL.foot.map(f=>'<div><b>'+esc(f[1])+'<
 setTimeout(()=>document.querySelectorAll('.bar i').forEach(i=>i.style.width=i.dataset.w+'%'),80);
 
 {const sk=document.getElementById('skills');let pm=/[#&]proj\b/.test(location.hash);const hasP=Array.isArray(PL.proj)&&PL.proj.length===PL.skills.length;
+ const OPT=(PL.popts||[]).filter(o=>Array.isArray(o[2])&&o[2].length===PL.skills.length).concat([['Tot el pla',PL.fins||'',PL.proj,Infinity]]);
+ let oi=0;try{const sv=localStorage.getItem('ht_card_proj');const k=OPT.findIndex(o=>o[0]===sv);if(k>=0)oi=k;}catch(e){}{const mm=/[#&]po=(\d)/.exec(location.hash);if(mm&&OPT[+mm[1]])oi=+mm[1];}
  const draw=()=>{let h='<div class="grp">Habilitats<span class="ptg"><button class="'+(pm?'':'on')+'" data-m="0">Ara</button><button class="'+(pm?'on':'')+'" data-m="1">Projecció</button></span></div>';
+  if(pm&&OPT.length>1)h+='<div class="psel"><select id="psel">'+OPT.map((o,k)=>'<option value="'+k+'"'+(k===oi?' selected':'')+'>'+esc(o[0])+(o[1]?' · fins al '+esc(o[1]):'')+'</option>').join('')+'</select></div>';
   h+=PL.skills.map((s,i)=>{if(!pm)return row(s[0],s[1],20,s[2]);
-    const p=PL.proj[i],cur=+s[1]||0,end=Math.max(cur,Math.min(20,p[0]+p[1])),g=p[0]-cur,plus=g>0?'+'+g:(end-cur>=0.005?'+'+(end-cur).toFixed(2).replace('.',','):'');
+    const p=OPT[oi][2][i],cur=+s[1]||0,end=Math.max(cur,Math.min(20,p[0]+p[1])),g=p[0]-cur,plus=g>0?'+'+g:(end-cur>=0.005?'+'+(end-cur).toFixed(2).replace('.',','):'');
     return '<div class="sk '+tier(cur)+'"><div class="sk-l"><span>'+s[0]+'</span><span><b>'+cur+'</b>'+(plus?'<small class="up">'+plus+'</small>':'')+'</span></div><div class="bar"><i data-w="'+cur*5+'"></i><u style="left:'+cur*5+'%" data-w="'+(end-cur)*5+'"></u></div></div>';}).join('');
   if(!pm)h+='<div class="grp" style="margin-top:11px">Estat</div>'+PL.estat.map(s=>row(s[0],s[1],s[2])).join('');
-  else h+='<div class="grp" style="margin-top:11px">Properes pujades</div>'+((PL.ups||[]).length?PL.ups.map(u=>'<div class="ups"><b>'+esc(u[0])+'</b> '+u[1]+' → '+(u[1]+1)+' <span>· cap al '+esc(u[2])+'</span></div>').join(''):'<div class="ups"><span>Cap pujada prevista amb l\'entrenament planificat.</span></div>')
-    +'<div class="pnote">Verd = nivell d\'avui · groc = el que puja amb l\'entrenament planificat'+(PL.fins?' fins al '+esc(PL.fins):'')+'. Estimació.</div>';
+  else{const U=(PL.ups||[]).filter(u=>u[3]==null||u[3]<=OPT[oi][3]).slice(0,4);h+='<div class="grp" style="margin-top:11px">Properes pujades</div>'+(U.length?U.map(u=>'<div class="ups"><b>'+esc(u[0])+'</b> '+u[1]+' → '+(u[1]+1)+' <span>· cap al '+esc(u[2])+'</span></div>').join(''):'<div class="ups"><span>Cap pujada prevista en aquest tram.</span></div>')
+    +'<div class="pnote">Verd = nivell d\'avui · groc = el que puja amb l\'entrenament planificat'+(OPT[oi][1]?' fins al '+esc(OPT[oi][1]):'')+'. Estimació.</div>';}
   sk.innerHTML=h;setTimeout(()=>sk.querySelectorAll('.bar i,.bar u').forEach(i=>i.style.width=i.dataset.w+'%'),60);};
  sk.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.ptg button');if(b){pm=b.dataset.m==='1';draw();}});
+ sk.addEventListener('change',e=>{if(e.target.id==='psel'){oi=+e.target.value;try{localStorage.setItem('ht_card_proj',OPT[oi][0]);}catch(e2){}draw();}});
  if(hasP)draw();}
 function START(P){
 // ---------- titella amb ossos (v2): dos dibuixos (A braços avall, B celebració) + cames amb genoll i peus fixos ----------
@@ -550,7 +555,7 @@ else requestAnimationFrame(frame);
 }
 function NOCARD(){document.getElementById('msg').textContent='Encara no hi ha dibuix animat per a aquest jugador.';
   ['b-idle','b-gol'].forEach(i=>document.getElementById(i).style.display='none');}
-if(!CID)NOCARD();else{const s=document.createElement('script');s.src='cards/'+CID+'.js?v=29';
+if(!CID)NOCARD();else{const s=document.createElement('script');s.src='cards/'+CID+'.js?v=30';
   s.onload=()=>{if(window.HT_CARD)START(window.HT_CARD);else NOCARD();};s.onerror=NOCARD;document.head.appendChild(s);}
 
 </script></body></html>
