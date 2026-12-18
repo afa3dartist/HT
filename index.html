@@ -316,6 +316,7 @@
   .pj-bar{position:relative;height:14px;border-radius:4px;background:var(--fill);overflow:hidden}
   .pj-fill{position:absolute;left:0;top:0;bottom:0;background:#5a9a34}
   .pj-gain{position:absolute;top:0;bottom:0;background:#e4ab3d}
+.pj-gain.pj-loss{background:#d0665e}
   .pj-lname{font-size:11px;color:var(--t-soft)}
   .pj-num{font-family:"Oswald";font-weight:700;font-size:14px;text-align:right}
   .pj-plus{font-family:"Oswald";font-weight:700;font-size:12px;color:var(--amber)}
@@ -400,7 +401,8 @@
   .pk-quick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
   .pk-quick button{flex:1;min-width:92px;background:var(--panel2);border:1px solid var(--brd);color:var(--ink);border-radius:9px;padding:10px 8px;font-family:"Oswald";font-weight:600;font-size:12px;cursor:pointer}
   .pk-quick button:active{transform:scale(.97)}
-  .pk-h{font-family:"Oswald";text-transform:uppercase;letter-spacing:.08em;font-size:10px;margin:14px 0 7px}
+  .htchk{margin-bottom:8px}.htchk .av{cursor:default}
+.pk-h{font-family:"Oswald";text-transform:uppercase;letter-spacing:.08em;font-size:10px;margin:14px 0 7px}
   .pk-h.avail{color:var(--dim)} .pk-h.aligned{color:var(--acc)}
   .pk-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--brd);border-radius:10px;padding:11px 12px;margin-bottom:7px;cursor:pointer;background:var(--panel);text-align:left}
   .pk-row:active{transform:scale(.99)}
@@ -618,7 +620,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-30</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-32</span></div>
     <div class="top-btns"><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -948,7 +950,7 @@ function openCard(id){const list=cardOrder(),i=list.findIndex(p=>p.id===id);if(i
 function cardShow(dir){const p=CARD.list[CARD.i];let ov=document.getElementById('card-ov');
   if(!ov){ov=document.createElement('div');ov.id='card-ov';ov.style.cssText='position:fixed;inset:0;z-index:90;background:#0e1b16;overflow:hidden';document.body.appendChild(ov);}
   const f=document.createElement('iframe');f.name=JSON.stringify({pl:cardPL(p),i:CARD.i,n:CARD.list.length});
-  f.src='fitxa.html?v=30#id='+(/^\d+$/.test(String(p.htid||''))?p.htid:'');
+  f.src='fitxa.html?v=31#id='+(/^\d+$/.test(String(p.htid||''))?p.htid:'');
   f.style.cssText='position:absolute;left:0;top:env(safe-area-inset-top,0px);width:100%;height:calc(100% - env(safe-area-inset-top,0px));border:0;background:#0e1b16;transition:transform .22s ease,opacity .22s ease';
   if(dir){f.style.transform='translateX('+(dir*46)+'px)';f.style.opacity='0';}
   const old=[...ov.querySelectorAll('iframe')];ov.appendChild(f);
@@ -1263,13 +1265,13 @@ function trainingPlan(s){const lus=ensureLineups(s);const tt=seasonTrainCode(s);
   return {full:[...full.values()],half:[...half.values()],sign};}
 function trainHas50(code){const t=TRAIN[code];if(!t)return false;return Object.values(t).some(v=>v===50);}
 function trainPlanHTML(s,seasonId){const tp=trainingPlan(s);
-  if(!tp.full.length&&!tp.half.length)return '';
+  if(!tp.full.length&&!tp.half.length)return trainOverlapHTML(s);
   const pchip=(base,e)=>e.sign?`<span class="tpc k">${esc(e.name)} ⚑</span>`:(e.planned?`<span class="tpc k tpc-click" onclick="openProjection('${e.id}','${seasonId||''}')">${esc(e.name)} <span class="tpc-go">📈</span></span>`:`<span class="tpc ${base} tpc-click" onclick="openProjection('${e.id}','${seasonId||''}')">${e.home?'<span class="heart sm">♥</span>':''}${e.caixa?'<span class="coin sm">$</span>':''}${esc(e.name)} <span class="tpc-go">📈</span></span>`);
   const col=(title,base,cls,arr)=>`<div class="tp-col ${cls}"><div class="tp-h">${title}</div><div class="tp-chips">${arr.length?arr.map(e=>pchip(base,e)).join(''):'<span class="tp-none">—</span>'}</div></div>`;
   const has50=trainHas50(seasonTrainCode(s));
   const cols=(!tp.full.length&&!tp.half.length)?'':(has50?`<div class="tp-cols">${col('100%','g','c100',tp.full)}${col('50%','b','c50',tp.half)}</div>`:col('100%','g','c100',tp.full));
   const nReal=tp.full.filter(e=>!e.sign).length+tp.half.filter(e=>!e.sign).length;
-  return `<div class="field"><div class="lab">Entrenem (${nReal})</div>${cols}</div>`;}
+  return `<div class="field"><div class="lab">Entrenem (${nReal})</div>${cols}</div>`+trainOverlapHTML(s);}
 function addSignBrief(ph,sid,role,match){
   if((state.timeline||[]).some(x=>x.kind==='buy'&&x.srcPhase===ph.id&&x.srcSlot===sid&&x.srcMatch===match))return;
   const skKey=POS_SKILL[role]||'def';let vals=[];
@@ -1402,7 +1404,7 @@ function avisosHTML(){
       <div class="avbtns"><button class="mini gc" onclick="calGCal('${esc(desc).replace(/'/g,"")}','${x.date}','')" title="Afegeix a Google Calendar">📆 Google</button><button class="mini ics" onclick="calICS('${esc(desc).replace(/'/g,"")}','${x.date}','',${+x.alert})" title="Baixa un fitxer de calendari (.ics)">📅 Fitxer</button></div></div></div>`;
   }).join('')+'<div class="av-hint">Llisca un avís cap a l’esquerra per treure’l</div>';
 }
-function renderAvisosTab(){const el=document.getElementById('avisos-list');if(!el)return;const r=htReminderHTML();let h=avisosHTML();if(r&&/class="empty"/.test(h))h='';el.innerHTML=r+h;updAvBadge();}
+function renderAvisosTab(){const el=document.getElementById('avisos-list');if(!el)return;const r=htChecksHTML()+htReminderHTML();let h=avisosHTML();if(r&&/class="empty"/.test(h))h='';el.innerHTML=r+h;updAvBadge();}
 
 let liniaIdx=-1, tlDefaultDate='', liniaView='list';
 function ordSeasons(){return state.seasons.filter(s=>s.temporada).sort((a,b)=>(+a.temporada)-(+b.temporada));}
@@ -1526,10 +1528,10 @@ function finSim(){
   const evs=(state.timeline||[]).filter(x=>(x.kind==='buy'||x.kind==='sale')&&x.date&&finItemAmount(x))
     .map(x=>({x:x,t:new Date(x.date+'T12:00:00'),amt:finItemAmount(x),dw:finItemWage(x)})).filter(e=>e.t>=t0).sort((a,b)=>a.t-b.t);
   let c=+f.cash||0,res=+f.res||0,wk=+f.wk||0,t=t0,i=0;
-  const pts=[{t:t0,c:c,res:res}],after={},wkAt=[{t:t0,wk:wk}];
+  const pts=[{t:t0,c:c,res:res}],after={},wkAt=[{t:t0,wk:wk}],gx=finGateFn();
   while(t<end){const nx=_add(t,7);
     while(i<evs.length&&evs[i].t<nx){const e=evs[i++];pts.push({t:e.t,c:c,res:res});c+=e.amt;wk+=e.dw;pts.push({t:e.t,c:c,res:res,ev:e});after[e.x.id]={c:c,amt:e.amt,dw:e.dw,wk:wk};wkAt.push({t:e.t,wk:wk});}
-    c+=wk;if(cap>0&&c>cap){res+=c-cap;c=cap;}
+    c+=wk+gx(t,nx);if(cap>0&&c>cap){res+=c-cap;c=cap;}
     t=nx;pts.push({t:t,c:c,res:res});}
   return {pts:pts,after:after,evs:evs,cap:cap,t0:t0,end:end,wkAt:wkAt};}
 function finAt(sim,d){let p=sim.pts[0];for(let k=0;k<sim.pts.length;k++){if(sim.pts[k].t<=d)p=sim.pts[k];else break;}return p;}
@@ -1598,10 +1600,11 @@ function openCaixa(){
     +'<div class="fin-fld"><span>Reserves de la junta</span><b>'+fmtEur(f.res)+'</b></div>'
     +'<div class="fin-fld"><span>Balanç setmanal</span><b class="'+((+f.wk)<0?'neg':'pos')+'">'+((+f.wk)>0?'+':'')+fmtEur(f.wk)+'</b></div>'
     +'<button class="mini" style="margin-top:4px" onclick="editFin()">✎ Canvia les xifres</button></div>'
+    +(htFinRowsHTML('fin-fld')?'<div class="fin-box"><div class="fin-sub">Detall de Hattrick · lectura del '+tlDate((state.ht||{}).d||'')+'</div>'+htFinRowsHTML('fin-fld')+'</div>':'')
     +'<div class="fin-box"><div class="fin-sub">Caixa prevista</div>'+finChart(sim,a,b,120,marks)
     +'<table class="fin-tb"><tr><th>Temp.</th><th>Inici</th><th>Moviments</th><th>Final</th><th>Reserves</th></tr>'
     +rows.map(r=>{const m=r.F.buy+r.F.sale;return '<tr'+(r.F.min<0?' class="neg"':'')+'><td><b>'+r.s.temporada+'</b></td><td>'+finM(r.F.start)+'</td><td class="'+(m<0?'neg':m>0?'pos':'dimc')+'">'+((r.F.buy||r.F.sale)?finSigned(m):'—')+'</td><td>'+finM(r.F.end)+'</td><td>'+finM(r.F.res)+'</td></tr>';}).join('')
-    +'</table><div class="fin-note">'+(sim.cap>0?'El que passa del sostre de '+finM(sim.cap)+' va a reserves. ':'')+'Les vendes compten pel preu mig. El balanç setmanal futur és una estimació.</div></div>'
+    +'</table><div class="fin-note">'+(sim.cap>0?'El que passa del sostre de '+finM(sim.cap)+' va a reserves. ':'')+'Les vendes compten pel preu mig. El balanç setmanal futur és una estimació'+(((state.ht||{}).fx||[]).length?'; les setmanes amb partits de lliga ja coneguts compten la taquilla de casa o cap si jugues fora':'')+'.</div></div>'
     +(bad.length?'<div class="fin-warn">⚠ '+bad.map(e=>esc(itemTitle(e.x))+' ('+tlDate(e.x.date)+') deixa la caixa a '+finM(sim.after[e.x.id].c)).join('<br>⚠ ')+'</div>'
       :(minP.c<0?'<div class="fin-warn">⚠ La caixa baixa fins a '+finM(minP.c)+' cap al '+_fmt(minP.t)+'.</div>':''));
   sheetSave=null;document.querySelector('.sheet-actions .save').style.display='none';
@@ -1685,15 +1688,20 @@ function splitTrainPhase(ph,depth){
   const R=seaRange(seasons[si]);
   const fitWeeks=Math.max(0,Math.round((R.end-pd)/6048e5));
   if((+ph.setmanes)<=fitWeeks)return;
-  const remaining=(+ph.setmanes)-fitWeeks;
-  ph.setmanes=fitWeeks;
   let next=seasons[si+1];
   if(!next){const last=seasons[si];const D=seasonDates(last);
     next={id:uid(),title:'Temporada '+((+last.temporada)+1),estat:'Propera',temporada:(+last.temporada)+1,divisio:'',jornada:1,dataJornada:_iso(D.nextStart),competicio:''};
     state.seasons.push(next);}
   const nr=seaRange(next);const nStart=nr?_iso(nr.start):next.dataJornada;
-  const cont={id:uid(),kind:'train',trainType:ph.trainType,setmanes:remaining,date:nStart,alert:0,int:ph.int,sta:ph.sta};
-  state.timeline.push(cont);
+  // v11-31: si no hi cap ni una setmana, la fase sencera passa a la temporada següent (abans en quedava una de 0 setmanes)
+  if(fitWeeks<=0){if(nStart&&nStart!==ph.date){ph.date=nStart;splitTrainPhase(ph,depth+1);}return;}
+  const remaining=(+ph.setmanes)-fitWeeks;
+  ph.setmanes=fitWeeks;
+  // v11-31: la continuació hereta l'alineació, i si ja n'hi ha una (mateix tipus i mateix inici) es reaprofita en lloc de crear-ne una altra
+  const cl=o=>JSON.parse(JSON.stringify(o));
+  let cont=state.timeline.find(x=>x!==ph&&x.kind==='train'&&x.trainType===ph.trainType&&x.date===nStart);
+  if(cont){cont.setmanes=Math.max(+cont.setmanes||0,remaining);if(!cont.lineups&&ph.lineups)cont.lineups=cl(ph.lineups);}
+  else{cont={id:uid(),kind:'train',trainType:ph.trainType,setmanes:remaining,date:nStart,alert:0,int:ph.int,sta:ph.sta};if(ph.lineups)cont.lineups=cl(ph.lineups);state.timeline.push(cont);}
   splitTrainPhase(cont,depth+1);
 }
 function editTrain(id){const x=id?state.timeline.find(i=>i.id===id):{kind:'train',trainType:'def',setmanes:8,date:nextTrainStartISO(),alert:0};
@@ -1758,6 +1766,8 @@ const INT_OPTS=[100,95,90,85,80,75,70,60,50].map(v=>[String(v),v+'%']);
 const STA_OPTS=[['auto','Auto · 10% fins als 27, 15% des dels 28'],...[5,10,15,20,25,30,40,50].map(v=>[String(v),v+'%'])];
 function phSetTag(x){const t=[];if(x.int!=null&&x.int!=='')t.push('int. '+x.int+'%');if(x.sta!=null&&x.sta!=='')t.push('resist. '+x.sta+'%');return t.length?' · '+t.join(' · '):'';}
 function parseAge(e){const m=(''+ (e||'')).match(/\d+/);return m?+m[0]:20;}
+// v11-31: edat amb dies per a les projeccions (any de Hattrick = 112 dies); abans només comptaven els anys
+function parseAgeF(e){e=''+(e||'');const yd=parseAgeYD(e);const Y=/\d+\s*(?:a|any)/i.test(e)?yd.Y:parseAge(e);return Y+Math.min(111,yd.D)/112;}
 function parseAgeYD(e){e=''+(e||'');const my=e.match(/(\d+)\s*(?:a|any)/i);const md=e.match(/(\d+)\s*(?:d|die)/i);return {Y:my?+my[1]:20,D:md?+md[1]:0};}
 function ageAtISO(edat,iso){const{Y,D}=parseAgeYD(edat);const today=new Date();today.setHours(12,0,0,0);const days=Math.max(0,Math.round((new Date(iso+'T12:00:00')-today)/864e5));const t=Y*112+D+days;return Math.floor(t/112)+'a '+(t%112)+'d';}
 function playerRateInPhase(pl,ph){let rate=0;if(!ph.lineups)return 0;['lliga','copa'].forEach(m=>{const lu=ph.lineups[m];if(!lu||!lu.slots)return;Object.entries(lu.slots).forEach(([sid,d])=>{if(d&&d.playerId===pl.id){const a=BOARD.find(x=>x[0]===sid);const pct=a?slotPct(a[1],ph.trainType):0;if(pct>rate)rate=pct;}});});return rate;}
@@ -1781,9 +1791,22 @@ function htAgeCal(y){const c21=1.03-0.018*(21-25);if(y<21)return 1+(c21-1)*Math.
 function htInt(ph){const v=ph&&ph.int!=null&&ph.int!==''?+ph.int:+((state.coach||{}).int||100);return Math.max(0,Math.min(100,v||100))/100;}
 function htSta(ph,y){let v=ph&&ph.sta!=null&&ph.sta!==''?ph.sta:(state.coach||{}).sta;if(v==null||v===''||v==='auto')v=y<28?10:15;return Math.max(0,Math.min(100,+v))/100;}
 // Setmanes per pujar UN nivell des de «lvl» (a la meitat del nivell), a l'edat indicada (anys Hattrick amb decimals), al 100% o 50%, i amb la fase (opcional)
-function trainFactor(lvl,key,ageNow,rate,ph){const t=Math.max(0,lvl-0.5),y=Math.floor(Math.max(17,ageNow));
+// v11-31: guany net setmanal de l'habilitat entrenada (guany − pèrdua); pot ser negatiu en veterans amb nivell alt
+function htNet(lvl,key,ageNow,rate,ph){const t=Math.max(0,lvl-0.5),y=Math.floor(Math.max(17,ageNow));
   const g=Math.min(1,htLvlF(t)*(HT_K[key]||.0324)*htStaffK()*(1-htSta(ph,y))*54/(y+37))*htAgeCal(y)*htInt(ph)*(rate===50?0.5:1);
-  return 1/Math.max(0.004,g-htDrop(t,y));}
+  return g-htDrop(t,y);}
+function trainFactor(lvl,key,ageNow,rate,ph){return 1/Math.max(0.004,htNet(lvl,key,ageNow,rate,ph));}
+// v11-31: un sol entrenament per setmana. Totes les setmanes del pla, de la primera a l'última, amb la fase que hi compta
+// (si dues fases cauen a la mateixa setmana, la que comença més tard); ph=null a les setmanes sense fase.
+const _WK0=new Date(2000,0,1,0,0,0);
+function _wkIdx(d){return Math.floor((d-_WK0)/6048e5);}
+function trainWeeks(){const m=new Map();
+  (state.timeline||[]).filter(x=>x.kind==='train'&&x.trainType&&x.setmanes&&x.date).sort((a,b)=>a.date.localeCompare(b.date)).forEach(ph=>{const ps=_sat(ph.date);for(let w=0;w<(+ph.setmanes||0);w++){const dw=_add(ps,w*7);m.set(_wkIdx(dw),{dw,ph});}});
+  if(!m.size)return [];const ks=[...m.keys()];let a=ks[0],b=ks[0];ks.forEach(k=>{if(k<a)a=k;if(k>b)b=k;});const out=[];
+  for(let i=a;i<=b;i++)out.push(m.get(i)||{dw:new Date(+_WK0+i*6048e5+432e5),ph:null});return out;}
+function trainOverlapHTML(ph){if(!ph||ph.kind!=='train'||!ph.date||!ph.setmanes)return '';const W=trainWeeks();if(!W.length)return '';const i0=_wkIdx(W[0].dw);const ps=_sat(ph.date);const lost={};let n=0;
+  for(let w=0;w<(+ph.setmanes||0);w++){const e=W[_wkIdx(_add(ps,w*7))-i0];if(e&&e.ph&&e.ph!==ph){n++;lost[TRAIN_LABEL[e.ph.trainType]||e.ph.trainType]=1;}}
+  return n?`<div class="pj-warn" style="margin-top:8px">⚠ ${n} ${n===1?'setmana coincideix':'setmanes coincideixen'} amb ${esc(Object.keys(lost).join(', '))}: en aquestes setmanes només hi compta la fase que comença més tard.</div>`:'';}
 
 // Setmana sense partit segons les importacions: la primera foto feta després d'acabar la setmana diu que l'últim partit és d'abans que comencés.
 function htMissedWeek(H,dw){const st=_iso(dw),end=_iso(_add(dw,7));const s=H.find(e=>e.d>=end&&e.u);return !!(s&&s.u<st);}
@@ -1791,46 +1814,49 @@ function htMissedWeek(H,dw){const st=_iso(dw),end=_iso(_add(dw,7));const s=H.fin
 // (o des de la primera importació), sense les setmanes en què no ha jugat. És un mínim: mai arriba a 1.
 function htProgSeed0(pl,today){
   const out={};const H=(pl.htHist||[]).filter(e=>e&&e.d&&e.sk).slice().sort((a,b)=>a.d.localeCompare(b.d));if(!H.length)return out;
-  const last=H[H.length-1];const age0=parseAge(pl.edat);
-  const phases=(state.timeline||[]).filter(x=>x.kind==='train'&&x.trainType&&x.setmanes&&x.date);
+  const last=H[H.length-1];const age0=parseAgeF(pl.edat);
+  const WK=trainWeeks();
   SKILL_ORDER.forEach(k=>{
     const lv=+last.sk[k];if(last.sk[k]==null||lv!==+(pl[k]||0))return;// editat a mà després de la importació → sense estimació
     let i=H.length-1;while(i>0&&+H[i-1].sk[k]===lv)i--;
     const from=H[i].d;let prog=0;
-    phases.forEach(ph=>{if(TRAIN_SKILL[ph.trainType]!==k)return;const rate=playerRateInPhase(pl,ph);if(!(rate>0))return;const ps=_sat(ph.date);
-      for(let w=0;w<(+ph.setmanes||0);w++){const dw=_add(ps,w*7);if(_iso(dw)<from||_add(dw,5)>=today||htMissedWeek(H,dw))continue;
-        prog+=1/trainFactor(lv,k,age0+((dw-today)/6048e5)/16,rate,ph);}});
+    WK.forEach(({dw,ph})=>{if(!ph||TRAIN_SKILL[ph.trainType]!==k)return;const rate=playerRateInPhase(pl,ph);if(!(rate>0))return;
+      if(_iso(dw)<from||_add(dw,5)>=today||htMissedWeek(H,dw))return;
+      prog+=1/trainFactor(lv,k,age0+((dw-today)/6048e5)/16,rate,ph);});
     if(prog>0)out[k]=Math.min(prog,0.9);});
   return out;}
 // Lesió segons l'última importació: data fins a la qual no entrena
 function htInjuryEnd(pl){const l=+((pl.htExtra||{}).lesio);if(!(l>0)||!pl.htSync)return null;const d=new Date(pl.htSync);d.setHours(12,0,0,0);return _add(d,Math.ceil(l)*7);}
-function projectPlayer(pl,fromISO,toISO){
+function projectPlayer(pl,fromISO,toISO,onUp){
   // v11-13: les habilitats del jugador són les d'AVUI (reals si venen de Hattrick).
   // Només es compten les setmanes d'entrenament a partir d'avui (o de fromISO), mai les ja passades.
   // v11-15: comença amb el progrés estimat dins del nivell i se salta les setmanes de lesió.
+  // v11-31: una sola fase per setmana (trainWeeks), edat amb dies, i totes les habilitats perden el que toca
+  // per edat i nivell alt (htDrop), s'entrenin o no. onUp(k,nivell,dw,rate) s'avisa a cada pujada.
   const today=new Date();today.setHours(12,0,0,0);
   const seed=htProgSeed(pl,today);const injEnd=htInjuryEnd(pl);
-  const sk={};SKILL_ORDER.forEach(k=>{sk[k]={lvl:+(pl[k]||0),prog:seed[k]||0};});
+  // buf: si no se sap on és dins del nivell (sense importacions), se suposa a la meitat per a les pèrdues: el nivell no cau fins que n'ha perdut mig
+  const sk={};SKILL_ORDER.forEach(k=>{sk[k]={lvl:+(pl[k]||0),prog:seed[k]||0,buf:seed[k]==null?0.5:0};});
   const lo=fromISO?new Date(Math.max(+today,+new Date(fromISO+'T12:00:00'))):today;
   const hi=toISO?new Date(toISO+'T12:00:00'):null;
-  const age0=parseAge(pl.edat);
+  const age0=parseAgeF(pl.edat);
   const startAge=age0+Math.max(0,(lo-today)/6048e5)/16;
-  const phases=(state.timeline||[]).filter(x=>x.kind==='train'&&x.trainType&&x.setmanes&&x.date).sort((a,b)=>a.date.localeCompare(b.date));
-  let weeks=0;
-  phases.forEach(ph=>{
-    const wks=+ph.setmanes||0;const key=TRAIN_SKILL[ph.trainType];const rate=playerRateInPhase(pl,ph);const ps=_sat(ph.date);
-    for(let w=0;w<wks;w++){
-      const dw=_add(ps,w*7);
-      if(_add(dw,5)<lo||(hi&&dw>=hi))continue;
-      if(key&&rate>0&&sk[key]&&!(injEnd&&dw<injEnd)){
-        const ageNow=age0+((dw-today)/6048e5)/16;
-        const bw=trainFactor(sk[key].lvl,key,ageNow,rate,ph);
-        sk[key].prog+=1/bw;
-        while(sk[key].prog>=1&&sk[key].lvl<20){sk[key].lvl++;sk[key].prog-=1;}
-        if(sk[key].lvl>=20)sk[key].prog=Math.min(sk[key].prog,0.999);
-      }
-      weeks++;
-    }
+  const rates=new Map();let weeks=0;
+  trainWeeks().forEach(({dw,ph})=>{
+    if(_add(dw,5)<lo||(hi&&dw>=hi))return;
+    const ageNow=age0+((dw-today)/6048e5)/16,y=Math.floor(Math.max(17,ageNow));
+    let key=null,rate=0;
+    if(ph){if(!rates.has(ph))rates.set(ph,playerRateInPhase(pl,ph));rate=rates.get(ph);key=TRAIN_SKILL[ph.trainType];}
+    const tr=(key&&rate>0&&sk[key]&&!(injEnd&&dw<injEnd))?key:null;
+    SKILL_ORDER.forEach(k=>{const s=sk[k];
+      if(k===tr)s.prog+=htNet(s.lvl,k,ageNow,rate,ph);
+      else s.prog-=htDrop(Math.max(0,s.lvl-0.5),y);
+      while(s.prog>=1&&s.lvl<20){if(onUp)onUp(k,s.lvl,dw,rate);s.lvl++;s.prog-=1;}
+      if(s.lvl>=20)s.prog=Math.min(s.prog,0.999);
+      while(s.prog<-s.buf&&s.lvl>0){s.lvl--;s.prog+=1;s.buf=0;}
+      if(s.lvl<=0&&s.prog<0)s.prog=0;
+    });
+    weeks++;
   });
   return {sk,startAge,endAge:startAge+weeks/16,weeks};
 }
@@ -1840,22 +1866,24 @@ function openStats(id,seasonId,mode,sid,role){
   const s=seasonId?state.seasons.find(x=>x.id===seasonId):null;
   const R=s?seaRange(s):null;
   const startISO=R?_iso(R.start):'', endISO=R?_iso(R.end):'';
-  const ach=(mode==='plan')?projectPlayer(pl,'',startISO):null;
+  // v11-31: sense temporada (obert des de la fitxa) el verd és el nivell d'avui i el groc tot el pla
+  const ach=(mode==='plan')?(R?projectPlayer(pl,'',startISO):(()=>{const t=new Date();t.setHours(12,0,0,0);let sd={};try{sd=htProgSeed(pl,t)||{};}catch(e){}const sk={};SKILL_ORDER.forEach(k=>{sk[k]={lvl:+(pl[k]||0),prog:sd[k]||0};});return {sk};})()):null;
   const proj=(mode==='plan')?projectPlayer(pl,'',endISO):null;
   const rows=SKILL_ORDER.map(k=>{
     const cur=+(pl[k]||0);
     let achLvl,achFrac,projFrac;
     if(mode==='plan'){achLvl=ach.sk[k].lvl;achFrac=ach.sk[k].lvl+ach.sk[k].prog;projFrac=proj.sk[k].lvl+proj.sk[k].prog;}
     else {achLvl=cur;achFrac=cur;projFrac=cur;}
-    const greenW=Math.min(100,achFrac/20*100);
-    const yellowW=Math.max(0,Math.min(100,projFrac/20*100)-greenW);
+    const loss=(mode==='plan'&&projFrac<achFrac-0.03)?(achFrac-projFrac):0;
+    const greenW=Math.min(100,(loss?projFrac:achFrac)/20*100);
+    const yellowW=loss?loss/20*100:Math.max(0,Math.min(100,projFrac/20*100)-greenW);
     const gain=(mode==='plan')?(proj.sk[k].lvl-achLvl):0;
-    const plus=(mode==='plan')?(gain>0?('+'+gain):((projFrac-achFrac>0.03&&proj.sk[k].lvl<20)?('+'+Math.round((projFrac-achFrac)*100)+'%'):'')):'';
+    const plus=(mode==='plan')?(loss?('−'+(loss>=1?loss.toFixed(1).replace('.',','):Math.round(loss*100)+'%')):(gain>0?('+'+gain):((projFrac-achFrac>0.03&&proj.sk[k].lvl<20)?('+'+Math.round((projFrac-achFrac)*100)+'%'):''))):'';
     return `<div class="pj-row"><span class="pj-lab">${SKILL_LAB[k]}</span>
-      <div class="pj-bar"><div class="pj-fill" style="width:${greenW}%"></div><div class="pj-gain" style="left:${greenW}%;width:${yellowW}%"></div></div>
-      <span class="pj-lname">${achLvl>0?(LVLNAME[achLvl]||''):'—'}</span><span class="pj-num">${achLvl||'–'}</span><span class="pj-plus">${plus}</span></div>`;
+      <div class="pj-bar"><div class="pj-fill" style="width:${greenW}%"></div><div class="pj-gain${loss?' pj-loss':''}" style="left:${greenW}%;width:${yellowW}%"></div></div>
+      <span class="pj-lname">${achLvl>0?(LVLNAME[achLvl]||''):'—'}</span><span class="pj-num">${achLvl||'–'}</span><span class="pj-plus"${loss?' style="color:#d0665e"':''}>${plus}</span></div>`;
   }).join('');
-  const trained=R?(state.timeline||[]).some(x=>x.kind==='train'&&x.date&&x.date>=startISO&&x.date<endISO&&playerRateInPhase(pl,x)>0):false;
+  const trained=R?(state.timeline||[]).some(x=>x.kind==='train'&&x.date&&x.date>=startISO&&x.date<endISO&&playerRateInPhase(pl,x)>0):(state.timeline||[]).some(x=>x.kind==='train'&&x.date&&x.setmanes&&_add(_sat(x.date),(+x.setmanes)*7)>new Date()&&playerRateInPhase(pl,x)>0);
   const sc=seasonId||'';
   const ex=sid?(",'"+sid+"','"+role+"'"):'';
   let planEnd=startISO;
@@ -1867,11 +1895,11 @@ function openStats(id,seasonId,mode,sid,role){
     <div class="pj-hd">${pl.home?'<span class="heart">♥</span> ':''}${esc(pl.nom)}${pl.planned?' <span class="tagp">a fitxar</span>':''}<span class="pj-age">${esc(ageStr)}</span></div>
     ${(pl.esp&&pl.esp!=='—'&&pl.esp!=='')?`<div class="pj-esp">${espIcon(pl.esp)}<span>${esc(pl.esp)}</span></div>`:''}
     <div class="pj-toggle"><button class="${mode==='now'?'on':''}" onclick="openStats('${id}','${sc}','now'${ex})">Ara</button><button class="${mode==='plan'?'on':''}" onclick="openStats('${id}','${sc}','plan'${ex})">Projecció</button></div>
-    ${mode==='plan'?`<div class="pj-tag"><span style="color:#5a9a34">verd</span> = nivell en començar ${s?('la T'+s.temporada):'la temporada'} · <span style="color:var(--amber)">groc</span> = el que hi puja</div>`:''}
+    ${mode==='plan'?`<div class="pj-tag"><span style="color:#5a9a34">verd</span> = nivell ${s?('en començar la T'+s.temporada):"d'avui"} · <span style="color:var(--amber)">groc</span> = el que hi puja${s?'':' amb tot el pla'} · <span style="color:#d0665e">vermell</span> = el que es perd</div>`:''}
     ${rows}
     ${nextUpsHTML(pl)}
     ${(()=>{const ie=htInjuryEnd(pl);return (ie&&ie>new Date())?`<div class="pj-warn">🩹 Lesionat (${esc(pl.htExtra.lesio)} setm. a l'última importació): la projecció no hi compta entrenament fins al ${ie.toLocaleDateString('ca')}.</div>`:'';})()}
-    ${(mode==='plan'&&!trained)?'<div class="pj-warn">No entrena en aquesta temporada; posa\'l a l\'alineació d\'una fase per veure el que puja.</div>':''}
+    ${(mode==='plan'&&!trained)?'<div class="pj-warn">No entrena '+(R?'en aquesta temporada':'a cap fase del pla')+'; posa\'l a l\'alineació d\'una fase per veure el que puja.</div>':''}
     <div class="tl-actions" style="margin-top:12px"><button class="mini" onclick="${pl.planned?`editPlanned('${id}')`:`editPlayer('${id}')`}">✎ Edita jugador</button>${sid?`<button class="mini gc" onclick="openSlot('${sid}','${role}')">Canviar posició</button><button class="mini del" onclick="removeFromLineup('${sid}')">✕ Treu de l'onze</button>`:''}</div>
     <div class="pj-wage">Sou aprox: <b>${fmtEur(approxWage(wageObj))}</b> / setmana ${pl.estranger?'· estranger':'· nacional'}${mode==='plan'?' · projectat':' · actual'}</div>
     <div class="pj-disc">${mode==='plan'?`Estimació des d'avui (nivell${pl.htSync?' real de Hattrick':''} + edat); només compta les setmanes d'entrenament que queden. El verd assumeix fet l'entrenament previst fins a l'inici de la temporada.`:(pl.htSync?'Dades reals de Hattrick · '+esc(new Date(pl.htSync).toLocaleString('ca')):'Estadístiques actuals (introduïdes a mà).')}</div>`;
@@ -2010,8 +2038,9 @@ function htCsvToPlayers(text){
   if(!players.length)throw new Error('No he trobat cap jugador al fitxer');
   return {players,skipIds,coach,source:'csv'};}
 // v11-22 · «Un toc»: un marcador del navegador llegeix la plantilla i l'economia de Hattrick (amb la sessió de l'usuari)
+// v11-32: també les setmanes que falten, l'entrenament i el personal, qui entrena aquesta setmana, l'economia detallada, l'estadi, el calendari i els jugadors en venda (codi llegible a _build/toc_src.js)
 // i obre l'app amb les dades al fragment de l'adreça (#ht=…), que no s'envia a cap servidor.
-const HT_TOC_SRC="(async()=>{try{if(!/hattrick\\.org$/.test(location.hostname)){alert('Obre primer Hattrick i torna a tocar el marcador.');return}const g=async u=>new DOMParser().parseFromString(await(await fetch(u,{credentials:'include'})).text(),'text/html'),T=e=>e?e.textContent.replace(/\\s+/g,' ').trim():'',N=s=>+String(s).replace(/[^0-9-]/g,'');const p=await g('/Club/Players/'),tb=p.querySelector('[id=playersTable] table.tablesorter');if(!tb){alert('No trobo la plantilla. Has entrat a Hattrick?');return}const R=[[...tb.tHead.rows[0].cells].map(c=>c.title)];[...tb.tBodies[0].rows].forEach(r=>R.push([...r.cells].map((c,i)=>{const I=c.querySelector('i'),L=I&&I.getAttribute('data-injury-length');return i==0?(c.querySelector('img')||{}).title:i==2?c.getAttribute('data-fullname'):i==5?(I?I.title:''):i==6||i==9?(I?1:''):i==7?(L?(L==String.fromCharCode(8734)?999:L):''):i==8?c.getAttribute('data-sortvalue'):i==10?T(c).split(' ')[0]:i==12||i==13?T(c).replace(/[^0-9.]+/g,''):T(c)})));const o={v:1,t:Date.now(),csv:R.map(r=>r.map(v=>'\"'+String(v==null?'':v).replace(/\"/g,'\"\"')+'\"').join(',')).join('\\n')};try{const f=await g('/Club/Finances/'),t=f.querySelector('[id=mainBody] table'),s=await g('/Club/Finances/?reportType=-1'),a=s.querySelectorAll('[id$=ucSeasonSummary_litTotal]'),h=T(s.querySelector('[id=mainBody] h2,[id=mainBody] h3,[id=mainBody] h4')).match(/(\\d+)\\D*$/);o.fin={cash:N(t.rows[0].cells[1].textContent),res:N(t.rows[1].cells[1].textContent),wk:a[1]?N(a[1].textContent):null,wks:h?+h[1]:0}}catch(e){}const u=new TextEncoder().encode(JSON.stringify(o));let b=u,z='p';if(window.CompressionStream){b=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());z='z'}let s='';b.forEach(x=>s+=String.fromCharCode(x));location.href='APPURL'+String.fromCharCode(35)+'ht='+z+btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}catch(e){alert('No he pogut llegir Hattrick: '+e.message)}})()";
+const HT_TOC_SRC="(async()=>{try{if(!/hattrick\\.org$/.test(location.hostname)){alert('Obre primer Hattrick i torna a tocar el marcador.');return}const F=async u=>await(await fetch(u,{credentials:'include'})).text(),g=async u=>new DOMParser().parseFromString(await F(u),'text/html'),T=e=>e?e.textContent.replace(/\\s+/g,' ').trim():'',N=s=>+String(s).replace(/[^0-9-]/g,''),D=s=>{const m=String(s).match(/(\\d{1,2})[-\\/.](\\d{1,2})[-\\/.](\\d{4})/);return m?m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2):''};const p=await g('/Club/Players/'),tb=p.querySelector('[id=playersTable] table.tablesorter');if(!tb){alert('No trobo la plantilla. Has entrat a Hattrick?');return}const R=[[...tb.tHead.rows[0].cells].map(c=>c.title)];[...tb.tBodies[0].rows].forEach(r=>R.push([...r.cells].map((c,i)=>{const I=c.querySelector('i'),L=I&&I.getAttribute('data-injury-length');return i==0?(c.querySelector('img')||{}).title:i==2?c.getAttribute('data-fullname'):i==5?(I?I.title:''):i==6||i==9?(I?1:''):i==7?(L?(L==String.fromCharCode(8734)?999:L):''):i==8?c.getAttribute('data-sortvalue'):i==10?T(c).split(' ')[0]:i==12||i==13?T(c).replace(/[^0-9.]+/g,''):T(c)})));const o={v:2,t:Date.now(),csv:R.map(r=>r.map(v=>'\"'+String(v==null?'':v).replace(/\"/g,'\"\"')+'\"').join(',')).join('\\n')},x={};let f,s;try{f=await g('/Club/Finances/');const t=f.querySelector('[id=mainBody] table');s=await g('/Club/Finances/?reportType=-1');const a=s.querySelectorAll('[id$=ucSeasonSummary_litTotal]'),h=T(s.querySelector('[id=mainBody] h2,[id=mainBody] h3,[id=mainBody] h4')).match(/(\\d+)\\D*$/);o.fin={cash:N(t.rows[0].cells[1].textContent),res:N(t.rows[1].cells[1].textContent),wk:a[1]?N(a[1].textContent):null,wks:h?+h[1]:0}}catch(e){}try{const A=(d,id)=>[...d.querySelectorAll('[id$='+id+'_updRep4] td.right.financeItem')].map(c=>N(c.textContent)),W=k=>({i:A(f,'ctl0'+k+'_ucCurrentFinances_FinanceIncomes'),c:A(f,'ctl0'+k+'_ucCurrentFinances_FinanceCosts')});x.fin={cur:W(0),prev:W(1),avg:{i:A(s,'ctl01_ucSeasonSummary_FinanceIncomes'),c:A(s,'ctl01_ucSeasonSummary_FinanceCosts')},g:[...f.querySelectorAll('[id*=ucCurrentFinances_FinanceIncomes] .financeDetailsBox a[href*=matchID]')].map(a=>[N(a.getAttribute('href').match(/matchID=(\\d+)/)[1]),N(T(a.closest('tr').cells[1]))])}}catch(e){}try{const a=await g('/Club/Stadium/'),r=[...a.querySelector('[id=mainBody] table').rows].map(r=>N(T(r.cells[1])));x.sta={cap:r[2],seats:r.slice(3,7),pot:r[7],maint:r[8]}}catch(e){}try{const m=await g('/Club/Matches/');x.fx=[...m.querySelectorAll('table.matches-list tr')].filter(r=>r.querySelector('td.date')).map(r=>{const a=r.querySelector('a[href*=matchID]'),i=r.querySelector('img.match-type-svg');return[D(T(r.cells[0])),i?(i.className.match(/match-type-(?!svg)([a-z-]+)/)||[])[1]||'':'',a&&a.innerHTML.trim().indexOf('<strong')==0?1:0,a?N(a.getAttribute('href').match(/matchID=(\\d+)/)[1]):0,T(r.cells[3])?1:0]})}catch(e){}try{const t=await g('/Club/Transfers/');x.sale=[...t.querySelectorAll('.club-transfer-table a[href*=\"Player.aspx?playerId=\"]')].map(a=>{const r=a.closest('tr'),n=r.nextElementSibling,b=r.querySelector('[id$=jsonHighestBid]'),h=r.querySelector('[id$=hidHighestBid]');return[N(a.getAttribute('href').match(/playerId=(\\d+)/)[1]),b?N((T(b).match(/[\\d ]+/)||[''])[0]):0,h?N(h.value):0,n?D(T(n)):'']})}catch(e){}try{x.est={};for(const[k,n]of[['por',9],['def',3],['cre',8],['ext',5],['pas',7],['ano',4],['pa',2]]){try{const h=await F('/Club/Training/TeamEstimation.aspx?trainingType='+n),m=h.match(/trainingEstimation\\s*=\\s*(\\{.*?\\});/s),j=JSON.parse(m[1]);x.est[k]=j.players.filter(q=>q.skillLevel>0).map(q=>[q.playerId,q.skillLevel,q.weeksLeftPrimary,q.weeksLeftSecondary,q.hasPopped?1:0]);x.tr={type:j.trainingType,int:j.trainingLevel,sta:j.trainingLevelStamina,coach:j.trainerLevel,ass:j.assistantTrainerLevel}}catch(e){}}}catch(e){}try{const id=(p.documentElement.innerHTML.match(/\\/Club\\/\\?TeamID=(\\d+)/i)||[])[1],j=JSON.parse(await F('https://'+location.hostname.replace(/^www/,'m')+'/api/v1/team/trainingCurrent?teamId='+id+'&includeGlobalStats=false&includeTrainedPlayers=true'));x.wk={a:j.trainingPeriodStart.slice(0,10),b:j.trainingPeriodEnd.slice(0,10),as:j.assistantTrainerLevels,m:j.matches.map(m=>[m.matchId,m.matchDate.slice(0,10),m.matchType,m.homeTeamId==id?1:0,m.isPlayed?1:0,m.matchPlayers.map(q=>[q.playerId,q.positionId,q.minutesPlayed])])}}catch(e){}o.x=x;const u=new TextEncoder().encode(JSON.stringify(o));let b=u,z='p';if(window.CompressionStream){b=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());z='z'}let q='';b.forEach(v=>q+=String.fromCharCode(v));location.href='APPURL'+String.fromCharCode(35)+'ht='+z+btoa(q).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}catch(e){alert('No he pogut llegir Hattrick: '+e.message)}})()";
 function htTocCode(){return 'javascript:'+HT_TOC_SRC.replace('APPURL',location.origin+location.pathname);}
 async function htTocDecode(str){
   str=String(str||'').trim().replace(/^HT1:/,'');const z=str[0];let b64=str.slice(1).replace(/-/g,'+').replace(/_/g,'/');while(b64.length%4)b64+='=';
@@ -2026,12 +2055,104 @@ async function htTocApply(o,raw){
   const rep=applyChpp(d);let finTxt='';
   if(o.fin&&o.fin.cash!=null&&!isNaN(o.fin.cash)){const f=state.fin||{};
     const useWk=o.fin.wk!=null&&(o.fin.wks>=4||f.wk==null||f.wk==='');
-    state.fin={cash:o.fin.cash,res:o.fin.res||0,wk:useWk?o.fin.wk:(+f.wk||0),cap:f.cap==null||f.cap===''?FIN_CAP_DEF:f.cap,date:_iso(new Date(o.t||Date.now()))};
-    finTxt='<div class="pk-h avail">💶 Caixa</div><div class="sm-row">Disponibles '+fmtEur(state.fin.cash)+' · reserves '+fmtEur(state.fin.res)+'</div><div class="sm-row">Balanç setmanal '+fmtEur(state.fin.wk)+(useWk?' (mitjana de '+o.fin.wks+' setmanes)':' (el que ja hi havia: la temporada tot just comença)')+'</div>';}
+    const adj=useWk?htFinAdj(o.x):0;
+    state.fin={cash:o.fin.cash,res:o.fin.res||0,wk:useWk?o.fin.wk+adj:(+f.wk||0),cap:f.cap==null||f.cap===''?FIN_CAP_DEF:f.cap,date:_iso(new Date(o.t||Date.now()))};
+    finTxt='<div class="pk-h avail">💶 Caixa</div><div class="sm-row">Disponibles '+fmtEur(state.fin.cash)+' · reserves '+fmtEur(state.fin.res)+'</div><div class="sm-row">Balanç setmanal '+fmtEur(state.fin.wk)+(useWk?' (mitjana de '+o.fin.wks+' setmanes'+(o.x&&o.x.fin?', amb els sous i el personal d\'ara':'')+')':' (el que ja hi havia: la temporada tot just comença)')+'</div>';}
+  let exTxt='';try{exTxt=htTocExtra(o);}catch(e){exTxt='<div class="sm-row" style="color:var(--t-red)">No he pogut aplicar les dades noves de Hattrick: '+esc(e&&e.message||e)+'</div>';}
   await save();render();showChppReport(rep);htTocLast=raw||'';
   const body=document.getElementById('sheet-body');
-  body.insertAdjacentHTML('beforeend',finTxt+(syncEnabled()?'<div class="sm-row" style="color:var(--dim)">Desat i sincronitzat: els altres aparells ho rebran en obrir l\'app.</div>'
+  body.insertAdjacentHTML('beforeend',finTxt+exTxt+(syncEnabled()?'<div class="sm-row" style="color:var(--dim)">Desat i sincronitzat: els altres aparells ho rebran en obrir l\'app.</div>'
     :'<div class="toc-note">Aquest navegador no té la sincronització activada: les dades només són aquí. Per portar-les a l\'app instal·lada, copia-les i enganxa-les-hi (⚡ Un toc → Enganxa).</div><button class="mini gc" onclick="htTocCopy(\'HT1:\'+htTocLast,this)">📋 Copia les dades</button>'));}
+/* ===== v11-32 · «Un toc» ampliat ===== */
+// state.ht = {d: dia de la lectura, tr:{type,int,sta,coach,ass}, wk:{a,b,as,m:[[matchId,data,tipus,casa,jugat,[[htid,posició,minuts]]]]},
+//   fin:{cur:{i,c},prev:{i,c},avg:{i,c},g:[[matchId,€]]}, hl: taquilla d'un partit de lliga a casa, sta:{cap,seats,pot,maint},
+//   fx:[[data,tipus,casa,matchId,jugat]], sale:[[htid,preu de sortida,oferta més alta,dia límit]]}
+// Ingressos de la setmana (cur/prev): taquilla, patrocinadors, vendes, comissions, altres. Mitjanes (avg.i): hi afegeix el bonus de patrocinadors (posició 2).
+// Despeses (c): sous, manteniment, obres, personal, planter, fitxatges, altres.
+const HT_TT={9:'gk',3:'def',8:'pm',5:'wing',7:'pass',4:'sco',2:'setp',11:'def',12:'wing',10:'pass',6:'sco'};
+const HT_POS={100:'POR',101:'LD',102:'DC',103:'DC',104:'DC',105:'LE',106:'ED',107:'MI',108:'MI',109:'MI',110:'EE',111:'DAV',112:'DAV',113:'DAV'};
+function htByHtid(id){return (state.players||[]).find(p=>p.htid!=null&&String(p.htid)===String(id));}
+// Sous, manteniment, personal i planter: els d'aquesta setmana en lloc de la mitjana de la temporada
+function htFinAdj(x){const f=x&&x.fin;if(!f||!f.cur||!f.avg||(f.cur.c||[]).length<5||(f.avg.c||[]).length<5)return 0;
+  return [0,1,3,4].reduce((n,i)=>n+((+f.avg.c[i]||0)-(+f.cur.c[i]||0)),0);}
+function htTocExtra(o){const x=o&&o.x;
+  if(!x)return '<div class="toc-note">Aquest marcador és l\'antic: només llegeix la plantilla i la caixa. Torna a copiar el codi (⚡ Un toc → Copia el codi) i canvia\'l al marcador per llegir també les setmanes que falten, l\'entrenament, l\'economia detallada, l\'estadi, el calendari i els jugadors en venda.</div>';
+  const d=_iso(new Date(o.t||Date.now())),prev=state.ht||{};const ht={d:d};let h='';
+  // 1 · setmanes que falten per pujar, tal com les calcula Hattrick (només si el jugador ja ha pujat l'habilitat al club)
+  if(x.est){let n=0;const seen={};
+    SKILL_ORDER.forEach(k=>(x.est[k]||[]).forEach(e=>{const p=htByHtid(e[0]);if(!p||p.planned)return;
+      if(!e[4]||!(+e[2]>0)||+e[1]!==+(p[k]||0))return;
+      p.htLeft=p.htLeft||{};p.htLeft[k]={lv:+e[1],w:+e[2],d:d,ht:1};n++;seen[p.id]=1;}));
+    const np=Object.keys(seen).length;
+    h+='<div class="pk-h avail">⏳ Setmanes que falten per pujar</div><div class="sm-row">'+(n?n+' habilitats de '+np+' jugadors, amb la xifra de Hattrick.':'Hattrick encara no en dona cap de fiable.')+'</div>'
+      +'<div class="sm-row" style="color:var(--dim)">Les habilitats que un jugador encara no ha pujat mai al teu equip no s\'hi posen: Hattrick les compta des de zero.</div>';}
+  // 2 · entrenament i personal reals
+  if(x.wk)ht.wk=x.wk;
+  if(x.tr){ht.tr=x.tr;const c=state.coach=state.coach||{trainer:5,a1:5,a2:5};const old=[c.trainer,c.a1,c.a2,c.int||100].join();
+    const as=(x.wk&&x.wk.as&&x.wk.as.length)?x.wk.as.map(Number):null,tot=Math.max(0,Math.min(10,+x.tr.ass||0));
+    if(+x.tr.coach>0)c.trainer=Math.max(1,Math.min(5,+x.tr.coach-3));
+    c.a1=as?Math.min(5,as[0]||0):Math.min(5,tot);c.a2=as?Math.min(5,as[1]||0):Math.max(0,tot-5);
+    if(+x.tr.int>0)c.int=+x.tr.int;
+    const code=HT_TT[x.tr.type],auto=c.sta==null||c.sta===''||c.sta==='auto';
+    h+='<div class="pk-h avail">🏋 Entrenament i personal</div><div class="sm-row">'+(code?TRAIN_LABEL[code]:'Tipus '+esc(x.tr.type))+' · intensitat '+(+x.tr.int)+'% · resistència '+(+x.tr.sta)+'%</div>'
+      +'<div class="sm-row">Entrenador de nivell '+c.trainer+' · assistents '+c.a1+' + '+c.a2+([c.trainer,c.a1,c.a2,c.int||100].join()!==old?' · <b>actualitzat a Personal</b>':'')+'</div>'
+      +(auto&&+x.tr.sta!==15?'<div class="sm-row" style="color:var(--dim)">A Personal tens la resistència en «auto» (15% des dels 28 anys); a Hattrick ara és '+(+x.tr.sta)+'% per a tothom.</div>':(!auto&&+c.sta!==+x.tr.sta?'<div class="sm-row" style="color:var(--dim)">A Personal tens la resistència al '+(+c.sta)+'%; a Hattrick ara és '+(+x.tr.sta)+'%.</div>':''));}
+  // 4 · economia detallada, estadi i calendari
+  if(x.fin&&x.fin.cur&&x.fin.avg)ht.fin=x.fin;
+  if(x.sta)ht.sta=x.sta;
+  if(x.fx)ht.fx=x.fx;
+  if(x.sale)ht.sale=x.sale;
+  if(ht.fin){const fx={};(ht.fx||[]).forEach(f=>{fx[f[3]]=f;});let best=0;
+    (ht.fin.g||[]).forEach(g=>{const f=fx[g[0]];if(f&&f[1]==='league'&&f[2]&&+g[1]>best)best=+g[1];});
+    ht.hl=best||prev.hl||null;}
+  state.ht=ht;
+  // 3 · qui entrena aquesta setmana, comparat amb el pla
+  const wi=htWeekIssues();
+  if(ht.wk&&ht.tr){const ph=htPhaseNow();
+    h+='<div class="pk-h '+(wi.length?'aligned':'avail')+'">'+(wi.length?'⚠ El pla i Hattrick no quadren':'✓ Aquesta setmana')+'</div>'
+      +(wi.length?wi.map(i=>'<div class="sm-row">'+esc(i.t)+'</div>').join(''):'<div class="sm-row">'+(ph?'Tots els jugadors que el pla fa entrenar juguen en una posició que entrena.':'El pla no té cap fase d\'entrenament aquesta setmana: no hi ha res a comparar.')+'</div>');}
+  h+=htFinRowsHTML('sm-row',true);
+  const si=htSaleIssues();
+  if(si.length)h+='<div class="pk-h avail">🏷 En venda a Hattrick</div>'+si.map(i=>'<div class="sm-row">'+esc(i.t)+'</div>').join('');
+  return h;}
+// Fase d'entrenament del pla que toca avui (la mateixa regla que les projeccions)
+function htPhaseNow(){const t=new Date();t.setHours(12,0,0,0);const w=trainWeeks().find(w=>w.dw<=t&&_add(w.dw,7)>t);return (w&&w.ph)||null;}
+function htWeekIssues(){const ht=state.ht;if(!ht||!ht.tr)return [];const out=[];const ti=_iso(new Date());
+  const ph=htPhaseNow();if(!ph)return out;
+  if(ht.wk&&ht.wk.b&&ht.wk.b<=ti)return out; // la lectura és d'una setmana d'entrenament que ja ha passat
+  const code=HT_TT[ht.tr.type];
+  if(code&&code!==ph.trainType){out.push({k:'type',t:'A Hattrick entrenes '+TRAIN_LABEL[code]+', però el pla diu '+TRAIN_LABEL[ph.trainType]+' aquesta setmana.'});return out;}
+  if(!ht.wk||!code)return out;
+  const ms=ht.wk.m||[],noLu=ms.filter(m=>!m[4]&&!(m[5]||[]).length),rate={};
+  ms.forEach(m=>(m[5]||[]).forEach(q=>{if(!(+q[2]>0))return;const r=slotPct(HT_POS[q[1]]||'',ph.trainType);if(r>(rate[q[0]]||0))rate[q[0]]=r;}));
+  (state.players||[]).forEach(p=>{if(p.planned||!p.htid)return;const want=playerRateInPhase(p,ph);if(!want)return;const got=rate[p.htid]||0;
+    if(got<want)out.push({k:'pl',id:p.id,t:p.nom+': al pla entrena '+TRAIN_LABEL[ph.trainType]+' al '+want+'%, però a Hattrick aquesta setmana '+(got?'només hi va al '+got+'%':'no juga en cap posició que l\'entreni')+'.'});});
+  if(noLu.length&&out.length)out.push({k:'nolu',t:'Encara no has posat l\'alineació del partit del '+noLu.map(m=>tlDate(m[1])).join(' i del ')+'.'});
+  return out;}
+function htSaleIssues(){const ht=state.ht;if(!ht||!ht.sale)return [];const ti=_iso(new Date()),out=[];
+  ht.sale.forEach(s=>{if(s[3]&&s[3]<ti)return;const p=htByHtid(s[0]);if(!p)return;
+    const inPlan=(state.timeline||[]).some(x=>x.kind==='sale'&&x.playerId===p.id);
+    out.push({k:'sale',id:p.id,inPlan:inPlan,t:p.nom+': '+(+s[2]>0?'oferta de '+fmtEur(s[2]):'preu de sortida '+fmtEur(s[1]))+(s[3]?' · fins al '+tlDate(s[3]):'')+(inPlan?'':' · el pla no té aquesta venda')});});
+  return out;}
+// Economia, estadi i propers partits (resum de «Un toc» i pantalla Caixa)
+function htFinRowsHTML(cls,head){const ht=state.ht;if(!ht||(!ht.fin&&!ht.sta))return '';let h='';const row=(a,b)=>cls==='sm-row'?'<div class="sm-row">'+a+(b?' <b>'+b+'</b>':'')+'</div>':'<div class="fin-fld"><span>'+a+'</span><b>'+b+'</b></div>';
+  if(head)h+='<div class="pk-h avail">📊 Economia i estadi</div>';
+  if(ht.fin){const a=ht.fin.avg,c=ht.fin.cur,fix=[0,1,3,4].reduce((n,i)=>n+(+c.c[i]||0),0);
+    h+=row('Taquilla mitjana per setmana',fmtEur(a.i[0]))+row('Patrocinadors d\'aquesta setmana',fmtEur(c.i[1]))
+      +row('Despeses fixes per setmana (sous '+finM(c.c[0])+', personal '+finM(c.c[3])+', planter '+finM(c.c[4])+', estadi '+finM(c.c[1])+')',fmtEur(fix));
+    if(ht.hl)h+=row('Taquilla d\'un partit de lliga a casa',fmtEur(ht.hl));}
+  if(ht.sta)h+=row('Estadi: '+(+ht.sta.cap||0).toLocaleString('ca')+' espectadors · màxim per partit',fmtEur(ht.sta.pot));
+  const ti=_iso(new Date()),nx=(ht.fx||[]).filter(f=>!f[4]&&f[1]==='league'&&f[0]>=ti).sort((p,q)=>p[0]<q[0]?-1:1);
+  if(nx.length)h+=row('Propers partits de lliga: '+nx.map(f=>tlDate(f[0]).slice(0,5)+' '+(f[2]?'casa':'fora')).join(' · '),'');
+  return h;}
+// Caixa: les setmanes amb partits de lliga coneguts compten la taquilla real (casa) o cap (fora) en lloc de la mitjana
+function finGateFn(){const ht=state.ht,fin=ht&&ht.fin;if(!fin||!fin.avg||!(ht.fx||[]).length)return ()=>0;
+  const avg=+fin.avg.i[0]||0,hl=+ht.hl||avg*2;const L=ht.fx.filter(f=>!f[4]&&f[1]==='league'&&f[0]).map(f=>({t:new Date(f[0]+'T12:00:00'),home:f[2]}));
+  return (a,b)=>{const m=L.filter(f=>f.t>=a&&f.t<b);if(!m.length)return 0;return m.reduce((n,f)=>n+(f.home?hl:0),0)-avg;};}
+function htChecksHTML(){const a=htWeekIssues(),s=htSaleIssues();if(!a.length&&!s.length)return '';
+  const sub=state.ht&&state.ht.d?'Hattrick · lectura del '+tlDate(state.ht.d):'Hattrick';
+  const row=(ico,t,warn)=>'<div class="htchk"><div class="av" style="border-color:'+(warn?'rgba(228,171,61,.55)':'var(--brd)')+'"><div class="avd"><div class="n">'+ico+'</div><div class="m"></div></div><div class="avt"><div class="n" style="white-space:normal">'+esc(t)+'</div><div class="s">'+esc(sub)+'</div></div></div></div>';
+  return a.map(i=>row('⚠',i.t,true)).join('')+s.map(i=>row('🏷',i.t,!i.inPlan)).join('');}
 // En arrencar: si l'adreça porta dades, s'apliquen. Sense confirmació només si venim de Hattrick i són acabades de llegir.
 async function htTocReceive(){
   const m=(location.hash||'').match(/^#ht=(.+)$/);if(!m)return;
@@ -2054,13 +2175,14 @@ function openToc(){
   const code=htTocCode();
   document.getElementById('sheet-title').textContent='⚡ Hattrick amb un toc';
   document.getElementById('sheet-body').innerHTML=
-    '<div class="psub">Un marcador del navegador llegeix la plantilla (habilitats, lesions, fitxatges i vendes) i la caixa de Hattrick amb la teva sessió, i obre l\'app ja actualitzada.</div>'
+    '<div class="psub">Un marcador del navegador llegeix de Hattrick, amb la teva sessió, la plantilla, les setmanes que falten per pujar cada habilitat, l\'entrenament i el personal, qui entrena aquesta setmana, l\'economia, l\'estadi, els propers partits i els jugadors en venda, i obre l\'app ja actualitzada. Només llegeix: no canvia res a Hattrick.</div>'
+    +'<div class="toc-note">Si ja tenies el marcador d\'abans de la v11-32, torna a copiar el codi i canvia\'l: el vell només llegeix la plantilla i la caixa.</div>'
     +'<div class="pk-h avail">Preparar-lo (un sol cop)</div>'
     +'<div class="toc-step"><b>1.</b> Copia el codi del marcador.</div><button class="mini gc" onclick="htTocCopy(htTocCode(),this)">📋 Copia el codi</button>'
     +'<div class="toc-step"><b>2. iPhone (Safari):</b> desa qualsevol pàgina com a marcador, obre Marcadors → Edita, posa-li de nom «HT → app» i enganxa el codi al camp de l\'adreça.</div>'
     +'<div class="toc-step"><b>Ordinador:</b> arrossega aquest botó a la barra de marcadors: <a class="toc-link" href="'+esc(code)+'" onclick="return false">⚽ HT → app</a></div>'
     +'<div class="pk-h avail">Fer-lo servir</div>'
-    +'<div class="toc-step">Obre Hattrick (qualsevol pàgina, amb la sessió iniciada) i toca el marcador. En un parell de segons s\'obre l\'app amb el resum del que ha canviat.</div>'
+    +'<div class="toc-step">Obre Hattrick (qualsevol pàgina, amb la sessió iniciada) i toca el marcador. En uns segons s\'obre l\'app amb el resum del que ha canviat.</div>'
     +'<div class="toc-note">A l\'iPhone l\'app s\'obrirà a Safari, que té les dades separades de l\'app instal·lada. Si a Safari hi poses el mateix codi de sincronització (un sol cop; agafa les dades del núvol, no les trepitja), l\'app instal·lada ho rep sola. Si no, copia les dades allà i enganxa-les aquí:</div>'
     +'<button class="mini" onclick="htTocPaste()">📥 Enganxa dades copiades</button>';
   sheetSave=null;document.querySelector('.sheet-actions .save').style.display='none';
@@ -2178,19 +2300,14 @@ function updAvBadge(){const el=document.getElementById('av-badge');if(!el)return
   const now=new Date();now.setHours(12,0,0,0);
   let n=(state.timeline||[]).filter(x=>+x.alert>0&&x.date&&daysBefore(x.date,x.alert)<=now).length;
   if(htReminderHTML())n++;
+  try{n+=htWeekIssues().filter(i=>i.k!=='nolu').length+htSaleIssues().filter(i=>!i.inPlan).length;}catch(e){}
   el.textContent=n?String(n):'';}
 // Primera pujada prevista de cada habilitat que entrena (mateix model que projectPlayer)
 function nextUps(pl){
+  // v11-31: la mateixa simulació que la projecció (abans era un càlcul a part)
   const today=new Date();today.setHours(12,0,0,0);let seed={};try{seed=htProgSeed(pl,today)||{};}catch(e){}
-  const injEnd=htInjuryEnd(pl);const sk={};SKILL_ORDER.forEach(k=>{sk[k]={lvl:+(pl[k]||0),prog:seed[k]||0};});
-  const age0=parseAge(pl.edat);const out=[],done={};
-  (state.timeline||[]).filter(x=>x.kind==='train'&&x.trainType&&x.setmanes&&x.date).sort((a,b)=>a.date.localeCompare(b.date)).forEach(ph=>{
-    const key=TRAIN_SKILL[ph.trainType];const rate=playerRateInPhase(pl,ph);if(!key||!(rate>0)||!sk[key]||done[key])return;
-    const ps=_sat(ph.date);
-    for(let w=0;w<(+ph.setmanes||0);w++){const dw=_add(ps,w*7);if(_add(dw,5)<today||(injEnd&&dw<injEnd))continue;
-      if(sk[key].lvl>=20)break;
-      sk[key].prog+=1/trainFactor(sk[key].lvl,key,age0+((dw-today)/6048e5)/16,rate,ph);
-      if(sk[key].prog>=1){out.push({k:key,from:sk[key].lvl,d:_add(dw,5),pct:Math.round((seed[key]||0)*100),ht:htLeftNow(pl,key,today),rate});done[key]=1;break;}}});
+  const out=[],done={};
+  projectPlayer(pl,'','',(k,from,dw,rate)=>{if(done[k])return;done[k]=1;out.push({k,from,d:_add(dw,5),pct:Math.round((seed[k]||0)*100),ht:htLeftNow(pl,k,today),rate});});
   return out.sort((a,b)=>a.d-b.d);}
 function nextUpsHTML(pl){let a=[];try{a=nextUps(pl);}catch(e){}
   const bt='<button class="mini" style="margin-top:6px" onclick="htLeftEdit()">⏱ Falten setmanes (Hattrick)</button>';
@@ -2383,10 +2500,14 @@ function dismissAviso(id){if(id==='htrem')return snoozeHt();const x=(state.timel
 function htThuSince(fromISO,today){let n=0;const d=new Date(fromISO+'T12:00:00');d.setDate(d.getDate()+1);
   while(d<today){if(d.getDay()===4&&_iso(d)<_iso(today))n++;d.setDate(d.getDate()+1);}return n;}
 function htLeftNow(pl,k,today){const e=(pl.htLeft||{})[k];if(!e||!(+e.w>=0))return null;if(+e.lv!==+(pl[k]||0))return null;
-  today=today||(()=>{const t=new Date();t.setHours(12,0,0,0);return t;})();return Math.max(0,+e.w-htThuSince(e.d,today));}
+  today=today||(()=>{const t=new Date();t.setHours(12,0,0,0);return t;})();return Math.max(0,+e.w-htLeftDone(pl,k,e.d,today));}
+// v11-31: només resten els dijous en què el jugador entrena aquesta habilitat segons el pla (mitja si hi va al 50%).
+// Si el pla no té cap fase, com abans: una per dijous.
+function htLeftDone(pl,k,fromISO,today){const W=trainWeeks();if(!W.length)return htThuSince(fromISO,today);const ti=_iso(today);let n=0;
+  W.forEach(({dw,ph})=>{if(!ph||TRAIN_SKILL[ph.trainType]!==k)return;const th=_iso(_add(dw,5));if(th<=fromISO||th>=ti)return;const r=playerRateInPhase(pl,ph);if(r>0)n+=(r===50?0.5:1);});return n;}
 function htProgSeed(pl,today){const out=htProgSeed0(pl,today)||{};
   SKILL_ORDER.forEach(k=>{const r=htLeftNow(pl,k,today);if(r==null)return;
-    const full=trainFactor(+(pl[k]||0),k,parseAge(pl.edat),100);out[k]=Math.max(0,Math.min(0.999,1-r/full+1e-6));});
+    const full=trainFactor(+(pl[k]||0),k,parseAgeF(pl.edat),100);out[k]=Math.max(0,Math.min(0.999,1-r/full+1e-6));});
   return out;}
 // Habilitat que s'entrena avui segons les fases del pla
 function htSkillToday(){const t=new Date();t.setHours(12,0,0,0);const ti=_iso(t);
@@ -2396,7 +2517,7 @@ function htSkillToday(){const t=new Date();t.setHours(12,0,0,0);const ti=_iso(t)
 function htLeftEdit(k){k=k||htSkillToday();const today=new Date();today.setHours(12,0,0,0);
   const pls=(state.players||[]).filter(p=>!p.planned&&p.htSync).sort((a,b)=>String(a.nom).localeCompare(String(b.nom)));
   const o={sk:k};const opts=[['','—']].concat(Array.from({length:21},(_,i)=>[String(i),i+(i===1?' setmana':' setmanes')]));
-  pls.forEach(p=>{const r=htLeftNow(p,k,today);o['p_'+p.id]=r==null?'':String(r);});
+  pls.forEach(p=>{const r=htLeftNow(p,k,today);o['p_'+p.id]=r==null?'':String(Math.ceil(r));});
   const fields=[{k:'sk',lab:'Habilitat que entrenes',type:'select',opts:SKILL_ORDER.map(x=>[x,SKILL_LAB[x]])}]
     .concat(pls.map(p=>({k:'p_'+p.id,lab:p.nom+' · '+(SKILL_LAB[k]||k)+' '+(+(p[k]||0)),type:'select',opts})));
   openSheet('Falten setmanes (Hattrick)',fields,o,async(r)=>{
@@ -2404,7 +2525,7 @@ function htLeftEdit(k){k=k||htSkillToday();const today=new Date();today.setHours
     const d=_iso(today);pls.forEach(p=>{const v=r['p_'+p.id];p.htLeft=p.htLeft||{};
       if(v===''||v==null)delete p.htLeft[k];else p.htLeft[k]={lv:+(p[k]||0),w:+v,d};});
     await save();render();});
-  const b=document.getElementById('sheet-body');if(b)b.insertAdjacentHTML('afterbegin','<div class="pj-tag" style="margin-bottom:8px">Copia-ho de Hattrick › Entrenament › <b>Estimació de l\'entrenament</b> («Entr. complet»). Cada dijous se\'n resta una sola, i quan el jugador puja de nivell deixa de comptar. Si canvies d\'habilitat a dalt i desas, s\'obre la llista d\'aquella habilitat.</div>');}
+  const b=document.getElementById('sheet-body');if(b)b.insertAdjacentHTML('afterbegin','<div class="pj-tag" style="margin-bottom:8px">Copia-ho de Hattrick › Entrenament › <b>Estimació de l\'entrenament</b> («Entr. complet»). Cada dijous que el jugador entrena aquesta habilitat segons el pla se\'n resta una (mitja si hi va al 50%), i quan el jugador puja de nivell deixa de comptar. Si canvies d\'habilitat a dalt i desas, s\'obre la llista d\'aquella habilitat.</div>');}
 
 /* ===== v11-20 · Objectius de selecció (U-20 i Absoluta, pla de la selecció espanyola) ===== */
 const SEL_POS=[['POR','Porter'],['DC','Central'],['LAT','Lateral'],['MI','Migcampista'],['EXT','Extrem'],['DAV','Davanter'],['DAVD','Davanter defensiu']];

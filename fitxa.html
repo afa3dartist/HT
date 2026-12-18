@@ -66,6 +66,7 @@
   .ptg button.on{background:var(--acc);color:#10210f}
   .bar u{position:absolute;top:0;height:100%;background:var(--warn);width:0;transition:width .7s cubic-bezier(.2,.8,.2,1) .25s}
   .sk-l small.up{color:var(--warn);font-family:Oswald;font-size:12px;margin-left:5px}
+  .bar u.dn{background:#d0665e}.sk-l small.up.dn{color:#d0665e}
   .ups{grid-column:1/-1;font-size:12.5px;line-height:1.5;margin-bottom:6px}.ups b{font-weight:600}.ups span{color:var(--dim)}
   .psel{grid-column:1/-1;margin:2px 0 10px}.psel select{width:100%;font-family:Inter,system-ui,sans-serif;font-size:14px;padding:9px 10px;border-radius:10px;border:1px solid var(--brd);background:#12231b;color:var(--txt,#e8f0ea)}
   .pnote{grid-column:1/-1;font-size:10.5px;color:var(--dim);line-height:1.4;margin:2px 0 6px}
@@ -117,11 +118,11 @@ setTimeout(()=>document.querySelectorAll('.bar i').forEach(i=>i.style.width=i.da
  const draw=()=>{let h='<div class="grp">Habilitats<span class="ptg"><button class="'+(pm?'':'on')+'" data-m="0">Ara</button><button class="'+(pm?'on':'')+'" data-m="1">Projecció</button></span></div>';
   if(pm&&OPT.length>1)h+='<div class="psel"><select id="psel">'+OPT.map((o,k)=>'<option value="'+k+'"'+(k===oi?' selected':'')+'>'+esc(o[0])+(o[1]?' · fins al '+esc(o[1]):'')+'</option>').join('')+'</select></div>';
   h+=PL.skills.map((s,i)=>{if(!pm)return row(s[0],s[1],20,s[2]);
-    const p=OPT[oi][2][i],cur=+s[1]||0,end=Math.max(cur,Math.min(20,p[0]+p[1])),g=p[0]-cur,plus=g>0?'+'+g:(end-cur>=0.005?'+'+(end-cur).toFixed(2).replace('.',','):'');
-    return '<div class="sk '+tier(cur)+'"><div class="sk-l"><span>'+s[0]+'</span><span><b>'+cur+'</b>'+(plus?'<small class="up">'+plus+'</small>':'')+'</span></div><div class="bar"><i data-w="'+cur*5+'"></i><u style="left:'+cur*5+'%" data-w="'+(end-cur)*5+'"></u></div></div>';}).join('');
+    const p=OPT[oi][2][i],cur=+s[1]||0,e0=Math.min(20,p[0]+p[1]),dn=e0<cur-0.005,end=Math.max(cur,e0),g=p[0]-cur,plus=dn?'−'+(cur-e0).toFixed(2).replace('.',','):(g>0?'+'+g:(end-cur>=0.005?'+'+(end-cur).toFixed(2).replace('.',','):''));
+    return '<div class="sk '+tier(cur)+'"><div class="sk-l"><span>'+s[0]+'</span><span><b>'+cur+'</b>'+(plus?'<small class="up'+(dn?' dn':'')+'">'+plus+'</small>':'')+'</span></div><div class="bar"><i data-w="'+(dn?e0:cur)*5+'"></i><u'+(dn?' class="dn"':'')+' style="left:'+(dn?e0:cur)*5+'%" data-w="'+(dn?cur-e0:end-cur)*5+'"></u></div></div>';}).join('');
   if(!pm)h+='<div class="grp" style="margin-top:11px">Estat</div>'+PL.estat.map(s=>row(s[0],s[1],s[2])).join('');
   else{const U=(PL.ups||[]).filter(u=>u[3]==null||u[3]<=OPT[oi][3]).slice(0,4);h+='<div class="grp" style="margin-top:11px">Properes pujades</div>'+(U.length?U.map(u=>'<div class="ups"><b>'+esc(u[0])+'</b> '+u[1]+' → '+(u[1]+1)+' <span>· cap al '+esc(u[2])+'</span></div>').join(''):'<div class="ups"><span>Cap pujada prevista en aquest tram.</span></div>')
-    +'<div class="pnote">Verd = nivell d\'avui · groc = el que puja amb l\'entrenament planificat'+(OPT[oi][1]?' fins al '+esc(OPT[oi][1]):'')+'. Estimació.</div>';}
+    +'<div class="pnote">Verd = nivell d\'avui · groc = el que puja amb l\'entrenament planificat'+(OPT[oi][1]?' fins al '+esc(OPT[oi][1]):'')+'. Vermell = el que es perd per edat. Estimació.</div>';}
   sk.innerHTML=h;setTimeout(()=>sk.querySelectorAll('.bar i,.bar u').forEach(i=>i.style.width=i.dataset.w+'%'),60);};
  sk.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.ptg button');if(b){pm=b.dataset.m==='1';draw();}});
  sk.addEventListener('change',e=>{if(e.target.id==='psel'){oi=+e.target.value;try{localStorage.setItem('ht_card_proj',OPT[oi][0]);}catch(e2){}draw();}});
