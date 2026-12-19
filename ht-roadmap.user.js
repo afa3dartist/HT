@@ -1,0 +1,143 @@
+// ==UserScript==
+// @name         HT Roadmap
+// @description  Quan obres Hattrick a Safari, llegeix les teves dades (nomes lectura, no canvia res a Hattrick) i les desa al teu repositori privat de GitHub, perque l'app HT Roadmap les rebi sola.
+// @version      1.0
+// @match        *://*.hattrick.org/*
+// @run-at       document-end
+// @grant        GM.getValue
+// @grant        GM.setValue
+// @grant        GM.xmlHttpRequest
+// @connect      api.github.com
+// ==/UserScript==
+(function () {
+  'use strict';
+  if (window.top !== window.self) return;
+  if (!/^www\d*\.hattrick\.org$/.test(location.hostname)) return;
+  if (document.getElementById('htr-pill')) return;
+
+  var REPO = 'afa3dartist/ht-dades';            // repositori privat on es desen les dades
+  var FILE = 'toc.json';
+  var EVERY = 6 * 3600 * 1000;      // com a molt una lectura cada 6 hores
+  var RETRY = 15 * 60 * 1000;       // si falla, no es torna a provar fins al cap de 15 minuts
+  var API = 'https://api.github.com/repos/' + REPO + '/contents/' + FILE;
+
+  var G = (typeof GM !== 'undefined' && GM && GM.getValue) ? GM : null;
+  function getV(k, d) { return G ? Promise.resolve(G.getValue(k, d)).then(function (v) { return v == null ? d : v; }) : Promise.resolve(d); }
+  function setV(k, v) { return G ? Promise.resolve(G.setValue(k, v)) : Promise.resolve(); }
+
+  // ---------- petita etiqueta a baix a l'esquerra ----------
+  var pill = document.createElement('div');
+  pill.id = 'htr-pill';
+  pill.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483647;max-width:86vw;background:#1e7c4a;color:#fff;font:600 15px/1.3 -apple-system,Helvetica,Arial,sans-serif;padding:9px 13px;border-radius:20px;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer;transition:opacity .4s';
+  var onTap = null, hideT = null;
+  pill.addEventListener('click', function () { if (onTap) onTap(); });
+  function show(txt, color, tap, hideMs) {
+    clearTimeout(hideT);
+    pill.textContent = txt; pill.style.background = color || '#1e7c4a'; pill.style.opacity = '1'; pill.style.padding = '9px 13px';
+    onTap = tap || null;
+    if (!pill.parentNode) (document.body || document.documentElement).appendChild(pill);
+    if (hideMs) hideT = setTimeout(idle, hideMs);
+  }
+  function idle() {            // queda un punt discret; tocar-lo força una lectura
+    clearTimeout(hideT);
+    pill.textContent = '\u26a1'; pill.style.background = '#1e7c4a'; pill.style.opacity = '.45'; pill.style.padding = '5px 9px';
+    onTap = function () { run(true); };
+    if (!pill.parentNode) (document.body || document.documentElement).appendChild(pill);
+  }
+
+  // ---------- GitHub ----------
+  function gh(method, tok, body) {
+    var headers = { 'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    if (body) headers['Content-Type'] = 'application/json';
+    return fetch(API, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' })
+      .then(function (r) { return r.text().then(function (t) { return { status: r.status, text: t }; }); })
+      .catch(function (e) {
+        if (!(G && G.xmlHttpRequest)) throw e;
+        return new Promise(function (res, rej) {
+          G.xmlHttpRequest({ method: method, url: API, headers: headers, data: body ? JSON.stringify(body) : undefined,
+            onload: function (r) { res({ status: r.status, text: r.responseText || '' }); },
+            onerror: function () { rej(new Error('sense connexi\u00f3 amb GitHub')); } });
+        });
+      });
+  }
+  function ghErr(r) {
+    if (r.status === 401) return 'la clau de GitHub no \u00e9s v\u00e0lida o ha caducat';
+    if (r.status === 403) return 'la clau no t\u00e9 perm\u00eds d\'escriptura al repositori';
+    if (r.status === 404) return 'no trobo el repositori ' + REPO + ' (o la clau no hi t\u00e9 acc\u00e9s)';
+    return 'GitHub ha respost ' + r.status;
+  }
+  async function send(tok, payload) {
+    var g = await gh('GET', tok), sha;
+    if (g.status === 200) { try { sha = JSON.parse(g.text).sha; } catch (e) {} }
+    else if (g.status !== 404) throw Object.assign(new Error(ghErr(g)), { status: g.status });
+    var body = { message: 'Lectura de Hattrick', content: btoa(JSON.stringify(payload)) };
+    if (sha) body.sha = sha;
+    var p = await gh('PUT', tok, body);
+    if (p.status !== 200 && p.status !== 201) throw Object.assign(new Error(ghErr(p)), { status: p.status });
+  }
+
+  // ---------- lectura de Hattrick (el mateix lector que el marcador «HT -> app») ----------
+  async function readHt() {
+    const F=async u=>await(await fetch(u,{credentials:'include'})).text(),
+    g=async u=>new DOMParser().parseFromString(await F(u),'text/html'),
+    T=e=>e?e.textContent.replace(/\s+/g,' ').trim():'',
+    N=s=>+String(s).replace(/[^0-9-]/g,''),
+    D=s=>{const m=String(s).match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);return m?m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2):''};
+    const p=await g('/Club/Players/'),tb=p.querySelector('[id=playersTable] table.tablesorter');
+    if(!tb)return null;
+    const R=[[...tb.tHead.rows[0].cells].map(c=>c.title)];
+    [...tb.tBodies[0].rows].forEach(r=>R.push([...r.cells].map((c,i)=>{const I=c.querySelector('i'),L=I&&I.getAttribute('data-injury-length');return i==0?(c.querySelector('img')||{}).title:i==2?c.getAttribute('data-fullname'):i==5?(I?I.title:''):i==6||i==9?(I?1:''):i==7?(L?(L==String.fromCharCode(8734)?999:L):''):i==8?c.getAttribute('data-sortvalue'):i==10?T(c).split(' ')[0]:i==12||i==13?T(c).replace(/[^0-9.]+/g,''):T(c)})));
+    const o={v:2,t:Date.now(),csv:R.map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(',')).join('\n')},x={};
+    let f,s;
+    try{f=await g('/Club/Finances/');const t=f.querySelector('[id=mainBody] table');s=await g('/Club/Finances/?reportType=-1');const a=s.querySelectorAll('[id$=ucSeasonSummary_litTotal]'),h=T(s.querySelector('[id=mainBody] h2,[id=mainBody] h3,[id=mainBody] h4')).match(/(\d+)\D*$/);o.fin={cash:N(t.rows[0].cells[1].textContent),res:N(t.rows[1].cells[1].textContent),wk:a[1]?N(a[1].textContent):null,wks:h?+h[1]:0}}catch(e){}
+    try{const A=(d,id)=>[...d.querySelectorAll('[id$='+id+'_updRep4] td.right.financeItem')].map(c=>N(c.textContent)),W=k=>({i:A(f,'ctl0'+k+'_ucCurrentFinances_FinanceIncomes'),c:A(f,'ctl0'+k+'_ucCurrentFinances_FinanceCosts')});
+    x.fin={cur:W(0),prev:W(1),avg:{i:A(s,'ctl01_ucSeasonSummary_FinanceIncomes'),c:A(s,'ctl01_ucSeasonSummary_FinanceCosts')},g:[...f.querySelectorAll('[id*=ucCurrentFinances_FinanceIncomes] .financeDetailsBox a[href*=matchID]')].map(a=>[N(a.getAttribute('href').match(/matchID=(\d+)/)[1]),N(T(a.closest('tr').cells[1]))])}}catch(e){}
+    try{const a=await g('/Club/Stadium/'),r=[...a.querySelector('[id=mainBody] table').rows].map(r=>N(T(r.cells[1])));x.sta={cap:r[2],seats:r.slice(3,7),pot:r[7],maint:r[8]}}catch(e){}
+    try{const m=await g('/Club/Matches/');x.fx=[...m.querySelectorAll('table.matches-list tr')].filter(r=>r.querySelector('td.date')).map(r=>{const a=r.querySelector('a[href*=matchID]'),i=r.querySelector('img.match-type-svg');return[D(T(r.cells[0])),i?(i.className.match(/match-type-(?!svg)([a-z-]+)/)||[])[1]||'':'',a&&a.innerHTML.trim().indexOf('<strong')==0?1:0,a?N(a.getAttribute('href').match(/matchID=(\d+)/)[1]):0,T(r.cells[3])?1:0]})}catch(e){}
+    try{const t=await g('/Club/Transfers/');x.sale=[...t.querySelectorAll('.club-transfer-table a[href*="Player.aspx?playerId="]')].map(a=>{const r=a.closest('tr'),n=r.nextElementSibling,b=r.querySelector('[id$=jsonHighestBid]'),h=r.querySelector('[id$=hidHighestBid]');return[N(a.getAttribute('href').match(/playerId=(\d+)/)[1]),b?N((T(b).match(/[\d ]+/)||[''])[0]):0,h?N(h.value):0,n?D(T(n)):'']})}catch(e){}
+    try{x.est={};for(const[k,n]of[['por',9],['def',3],['cre',8],['ext',5],['pas',7],['ano',4],['pa',2]]){try{const h=await F('/Club/Training/TeamEstimation.aspx?trainingType='+n),m=h.match(/trainingEstimation\s*=\s*(\{.*?\});/s),j=JSON.parse(m[1]);x.est[k]=j.players.filter(q=>q.skillLevel>0).map(q=>[q.playerId,q.skillLevel,q.weeksLeftPrimary,q.weeksLeftSecondary,q.hasPopped?1:0]);x.tr={type:j.trainingType,int:j.trainingLevel,sta:j.trainingLevelStamina,coach:j.trainerLevel,ass:j.assistantTrainerLevel}}catch(e){}}}catch(e){}
+    try{const id=(p.documentElement.innerHTML.match(/\/Club\/\?TeamID=(\d+)/i)||[])[1],j=JSON.parse(await F('https://'+location.hostname.replace(/^www/,'m')+'/api/v1/team/trainingCurrent?teamId='+id+'&includeGlobalStats=false&includeTrainedPlayers=true'));
+    x.wk={a:j.trainingPeriodStart.slice(0,10),b:j.trainingPeriodEnd.slice(0,10),as:j.assistantTrainerLevels,m:j.matches.map(m=>[m.matchId,m.matchDate.slice(0,10),m.matchType,m.homeTeamId==id?1:0,m.isPlayed?1:0,m.matchPlayers.map(q=>[q.playerId,q.positionId,q.minutesPlayed])])}}catch(e){}
+    o.x=x;
+    return o;
+  }
+  async function pack(o) {
+    var u = new TextEncoder().encode(JSON.stringify(o)), b = u, z = 'p';
+    if (window.CompressionStream) { b = new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); z = 'z'; }
+    var q = ''; for (var i = 0; i < b.length; i++) q += String.fromCharCode(b[i]);
+    return z + btoa(q).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  // ---------- clau ----------
+  async function askKey() {
+    var t = prompt('HT Roadmap \u00b7 enganxa aqu\u00ed la clau de GitHub (comen\u00e7a per github_pat_). Es desa nom\u00e9s dins l\'extensi\u00f3 d\'aquest aparell.');
+    t = (t || '').trim();
+    if (!t) return;
+    await setV('tok', t); await setV('fail', 0);
+    run(true);
+  }
+
+  var busy = false;
+  async function run(force) {
+    if (busy) return; busy = true;
+    try {
+      if (!G) { show('\u26a0 HT Roadmap: l\'extensi\u00f3 no deixa desar la clau', '#a33'); return; }
+      var tok = await getV('tok', '');
+      if (!tok) { show('\ud83d\udd11 HT Roadmap: toca per posar la clau', '#b8791a', askKey); return; }
+      var now = Date.now(), last = +(await getV('last', 0)) || 0, fail = +(await getV('fail', 0)) || 0;
+      if (!force && (now - last < EVERY || now - fail < RETRY)) { idle(); return; }
+      show('\u23f3 HT Roadmap: llegint Hattrick\u2026');
+      var o = await readHt();
+      if (!o) { await setV('fail', Date.now() - RETRY + 2 * 60 * 1000); idle(); return; }   // sense sessio iniciada: no es fa res (es torna a mirar al cap de 2 min)
+      show('\u23f3 HT Roadmap: desant\u2026');
+      await send(tok, { v: 1, t: o.t, d: await pack(o) });
+      await setV('last', Date.now()); await setV('fail', 0);
+      show('\u2705 HT Roadmap: dades enviades', '#1e7c4a', null, 5000);
+    } catch (e) {
+      await setV('fail', Date.now());
+      if (e && e.status === 401) show('\ud83d\udd11 HT Roadmap: ' + e.message + ' \u00b7 toca per canviar-la', '#a33', askKey);
+      else show('\u26a0 HT Roadmap: ' + (e && e.message || e) + ' \u00b7 toca per tornar-ho a provar', '#a33', function () { run(true); });
+    } finally { busy = false; }
+  }
+  run(false);
+})();

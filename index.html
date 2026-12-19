@@ -621,7 +621,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-33</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-34</span></div>
     <div class="top-btns"><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -757,34 +757,61 @@ async function save(){
   let prev=null;try{prev=hasLS?localStorage.getItem(KEY):null;}catch(e){}
   state._ts=Date.now();
   await persistLocal();pushSnapshot(prev);
-  if(syncEnabled()){clearTimeout(_pushTimer);_pushTimer=setTimeout(pushSync,800);}
+  if(syncEnabled()){clearTimeout(_pushTimer);_pushTimer=setTimeout(pushSync,4000);}
 }
-// v11-13: la URL i la clau publishable poden ser públiques; el CODI de sync no (fa de contrasenya).
-// El codi es desa només al localStorage de cada aparell, i la taula ht_state només és accessible
-// via les funcions RPC ht_get/ht_put (vegeu chpp/supabase/ht_state_secure.sql).
-const DEFAULT_SYNC={on:true,url:'https://ehgstsggxrbuccpwajbf.supabase.co',key:'sb_publishable_E2dIaA6P0vajxcJuVpmYZA_JOhEcv3y',code:''};
-function syncCfg(){
-  let c={};
-  try{const raw=localStorage.getItem('ht_sync_cfg');if(raw)c=JSON.parse(raw);}catch(e){}
-  return {...DEFAULT_SYNC,...Object.fromEntries(Object.entries(c||{}).filter(([k,v])=>v!==''&&v!=null))};
-}
-function syncEnabled(){const c=syncCfg();return !!(c.on&&c.url&&c.key&&c.code&&c.code.length>=12);}
-function genCode(){const a=new Uint8Array(12);crypto.getRandomValues(a);return 'ht-'+Array.from(a,b=>b.toString(36).padStart(2,'0')).join('').slice(0,20);}
-function sbHeaders(c){return {'apikey':c.key,'Authorization':'Bearer '+c.key,'Content-Type':'application/json'};}
-function sbRpc(c,fn){return c.url.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn;}
+// v11-34: el núvol és un repositori PRIVAT de GitHub de l'usuari (abans Supabase, que es pausava).
+// La clau (fine-grained token, només d'aquell repositori) es desa només al localStorage de cada aparell.
+// estat.json = l'estat de l'app · toc.json = l'última lectura de Hattrick que hi deixa el programa de Safari.
+const GH_REPO_DEF='afa3dartist/ht-dades';
+function syncCfg(){let c={};
+  try{const raw=localStorage.getItem('ht_gh_cfg');if(raw)c=JSON.parse(raw)||{};}catch(e){}
+  return {repo:String(c.repo||GH_REPO_DEF).trim(),tok:String(c.tok||'').trim()};}
+function syncEnabled(){const c=syncCfg();return !!(c.repo&&c.tok.length>=20);}
+function ghUrl(c,f){return 'https://api.github.com/repos/'+c.repo+'/contents/'+f;}
+function ghHeaders(c,raw){return {'Authorization':'Bearer '+c.tok,'Accept':raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};}
+function ghErr(res){const s=res.status;
+  if(s===401)return 'la clau de GitHub no és vàlida o ha caducat (Ajustos → Dades → Clau de GitHub)';
+  if(s===403)return 'la clau de GitHub no té permís sobre el repositori';
+  if(s===404)return 'no trobo el repositori «'+syncCfg().repo+'» o la clau no hi té accés';
+  return 'GitHub ha respost '+s;}
+function b64enc(str){const u=new TextEncoder().encode(str);let q='';for(let i=0;i<u.length;i+=0x8000)q+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(q);}
+function b64dec(b){const bin=atob(String(b).replace(/\s+/g,''));return new TextDecoder().decode(Uint8Array.from(bin,ch=>ch.charCodeAt(0)));}
 // v11-24: reintents de xarxa. A l'iPhone, en tornar a l'app, el primer fetch sovint falla («Load failed»).
 async function sbFetch(url,opts){let err;
   for(const wait of [0,900,2200,4500]){if(wait)await new Promise(r=>setTimeout(r,wait));
     try{return await fetch(url,opts);}catch(e){err=e;}}
   throw new Error('sense connexió amb el núvol; es tornarà a provar en obrir l\'app ('+(err&&err.message||err)+')');}
+let _ghSha=null;
 async function remoteGet(){const c=syncCfg();
-  const res=await sbFetch(sbRpc(c,'ht_get'),{method:'POST',headers:sbHeaders(c),body:JSON.stringify({p_code:c.code})});
-  if(!res.ok){let t='';try{t=await res.text();}catch(e){}throw new Error(res.status+' '+t.slice(0,150));}
-  const arr=await res.json();return (arr&&arr[0])?arr[0]:null;}
+  const res=await sbFetch(ghUrl(c,'estat.json'),{headers:ghHeaders(c),cache:'no-store'});
+  if(res.status===404){_ghSha=null;return null;}
+  if(!res.ok)throw new Error(ghErr(res));
+  const j=await res.json();_ghSha=j.sha||null;let txt;
+  if(j.content)txt=b64dec(j.content);
+  else{const r2=await sbFetch(ghUrl(c,'estat.json'),{headers:ghHeaders(c,true),cache:'no-store'});if(!r2.ok)throw new Error(ghErr(r2));txt=await r2.text();}
+  return {data:JSON.parse(txt)};}
 async function remotePut(st){const c=syncCfg();
-  const res=await sbFetch(sbRpc(c,'ht_put'),{method:'POST',headers:sbHeaders(c),body:JSON.stringify({p_code:c.code,p_data:st})});
-  if(!res.ok){let t='';try{t=await res.text();}catch(e){}throw new Error(res.status+' '+t.slice(0,150));}
+  const put=()=>sbFetch(ghUrl(c,'estat.json'),{method:'PUT',headers:{...ghHeaders(c),'Content-Type':'application/json'},
+    body:JSON.stringify({message:'Estat de l\'app',content:b64enc(JSON.stringify(st)),...(_ghSha?{sha:_ghSha}:{})})});
+  let res=await put();
+  if(res.status===409||res.status===422){await remoteGet();res=await put();}
+  if(!res.ok)throw new Error(ghErr(res));
+  try{const j=await res.json();_ghSha=(j.content&&j.content.sha)||_ghSha;}catch(e){}
   markSynced(st._ts||0);}
+// Lectura de Hattrick que el programa de Safari ha deixat al núvol: s'aplica si és més nova que l'última aplicada (state._tocT)
+let _tocBusy=false;
+async function ghPullToc(manual){if(!syncEnabled()||_tocBusy)return;_tocBusy=true;
+  try{const c=syncCfg();if(manual)setSyncStatus('Mirant si hi ha dades noves de Hattrick…');
+    const res=await sbFetch(ghUrl(c,'toc.json'),{headers:ghHeaders(c,true),cache:'no-store'});
+    if(res.status===404){if(manual)setSyncStatus('Encara no ha arribat cap lectura de Hattrick: obre Hattrick a Safari','err');return;}
+    if(!res.ok)throw new Error(ghErr(res));
+    const j=JSON.parse(await res.text());
+    if(!j||!j.d||!(+j.t>(+state._tocT||0))){if(manual){const d=new Date(+((j&&j.t)||0));
+      setSyncStatus('Cap lectura nova · l\'última és del '+_fmt(d)+' a les '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),'ok');}return;}
+    if(!manual&&document.getElementById('ov').classList.contains('on'))return;
+    const o=await htTocDecode(j.d);await htTocApply(o,j.d);if(manual)setSyncStatus('Hattrick actualitzat ✓','ok');
+  }catch(e){setSyncStatus('Hattrick: '+(e&&e.message||e),'err');}finally{_tocBusy=false;}}
+function ghCheck(){if(!syncEnabled()){openAuto();return;}ghPullToc(true);}
 // Marca de l'última versió que aquest aparell sap que és al núvol (per detectar conflictes)
 function markSynced(ts){try{localStorage.setItem('ht_synced_ts',String(ts||0));}catch(e){}}
 function syncedTs(){try{return +(localStorage.getItem('ht_synced_ts')||0);}catch(e){return 0;}}
@@ -819,21 +846,36 @@ async function pullSync(first){if(!syncEnabled())return;setSyncStatus('Sincronit
     else{markSynced(lTs);setSyncStatus('Al dia ✓','ok');}
   }catch(e){setSyncStatus('Error '+(e&&e.message||e),'err');}}
 function openSync(){const c=syncCfg();
-  openSheet('Sincronització al núvol',[
-    {k:'on',lab:'Activar sincronització',type:'select',opts:[['','No'],['1','Sí']]},
-    {k:'code',lab:'Codi de sync secret (mín. 12 caràcters, igual a tots els aparells)'},
-    {type:'group',lab:'Avançat (servidor)'},
-    {k:'url',lab:'URL del projecte Supabase'},
-    {k:'key',lab:'Clau anon (public)'},
+  openSheet('Núvol · GitHub privat',[
+    {k:'tok',lab:'Clau de GitHub (comença per github_pat_). Deixa-la buida per desconnectar'},
+    {type:'group',lab:'Avançat'},
+    {k:'repo',lab:'Repositori privat (usuari/nom)'},
     {type:'groupend'}
-  ],{on:c.on?'1':'',url:c.url||'',key:c.key||'',code:c.code||genCode()},async(out)=>{
-    const cfg={on:out.on==='1',url:(out.url||'').trim(),key:(out.key||'').trim(),code:(out.code||'').trim()};
-    try{localStorage.setItem('ht_sync_cfg',JSON.stringify(cfg));}catch(e){setSyncStatus('Aquest entorn no desa la config (fes-ho a la versió publicada)','err');}
+  ],{tok:c.tok,repo:c.repo},async(out)=>{
+    const cfg={repo:(out.repo||'').trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/+$/,'')||GH_REPO_DEF,tok:(out.tok||'').trim()};
+    try{localStorage.setItem('ht_gh_cfg',JSON.stringify(cfg));}catch(e){setSyncStatus('Aquest entorn no desa la config (fes-ho a la versió publicada)','err');}
     renderSyncBtn();
-    if(cfg.on&&cfg.code&&cfg.code.length<12){setSyncStatus('El codi ha de tenir com a mínim 12 caràcters','err');return;}
-    if(syncEnabled())await pullSync(!c.on||c.code!==cfg.code);
+    if(cfg.tok&&cfg.tok.length<20){setSyncStatus('La clau no sembla completa','err');return;}
+    if(syncEnabled()){await pullSync(c.tok!==cfg.tok||c.repo!==cfg.repo);await ghPullToc();}
   });
 }
+// v11-34 · Com es prepara la lectura automàtica
+function openAuto(){
+  const us=location.origin+location.pathname.replace(/[^\/]*$/,'')+'ht-roadmap.user.js';
+  document.getElementById('sheet-title').textContent='Hattrick automàtic';
+  document.getElementById('sheet-body').innerHTML=
+    '<div class="psub">Quan obres Hattrick <b>a Safari</b>, un petit programa llegeix les teves dades (només lectura: no canvia res a Hattrick) i les desa al teu repositori privat de GitHub. En obrir aquesta app, les rep sola. Com a molt llegeix un cop cada 6 hores.</div>'
+    +'<div class="pk-h avail">Preparar-ho (un sol cop)</div>'
+    +'<div class="toc-step"><b>1.</b> A GitHub, crea un repositori <b>privat</b> que es digui <b>'+esc(syncCfg().repo.split('/')[1]||'ht-dades')+'</b> i una clau (fine-grained token) només per a aquest repositori, amb permís «Contents: Read and write».</div>'
+    +'<div class="toc-step"><b>2.</b> Enganxa la clau aquí: <button class="mini gc" onclick="closeSheet();setTimeout(openSync,60)">☁ Clau de GitHub</button></div>'
+    +'<div class="toc-step"><b>3.</b> Al Safari de l\'iPhone, instal·la l\'extensió «Userscripts» (App Store, gratuïta) i activa-la per a hattrick.org.</div>'
+    +'<div class="toc-step"><b>4.</b> Obre aquest enllaç a Safari i toca la icona de Userscripts → Install: <a class="toc-link" href="'+esc(us)+'" target="_blank">ht-roadmap.user.js</a></div>'
+    +'<div class="toc-step"><b>5.</b> Obre Hattrick a Safari: a baix a l\'esquerra surt «🔑 toca per posar la clau». Enganxa-hi la mateixa clau.</div>'
+    +'<div class="pk-h avail">Fer-lo servir</div>'
+    +'<div class="toc-step">Obre Hattrick a Safari. Quan surti «✅ dades enviades», obre aquesta app. El punt ⚡ de baix a l\'esquerra força una lectura. <button class="mini" onclick="openHtPlayers()">↗ Obre Hattrick</button></div>'
+    +'<div class="toc-note">Dins l\'app oficial de Hattrick no funciona (l\'iPhone no hi deixa actuar les extensions): ha de ser a Safari.</div>';
+  sheetSave=null;document.querySelector('.sheet-actions .save').style.display='none';
+  document.getElementById('ov').classList.add('on');}
 
 function go(btn){
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('on'));
@@ -2052,7 +2094,8 @@ async function htTocDecode(str){
 let htTocLast='';
 async function htTocApply(o,raw){
   const d=htCsvToPlayers(o.csv);
-  addSnapshot(JSON.stringify(state),'Abans d\'actualitzar des de Hattrick (un toc)');
+  addSnapshot(JSON.stringify(state),'Abans d\'actualitzar des de Hattrick');
+  state._tocT=Math.max(+state._tocT||0,+o.t||0);
   const rep=applyChpp(d);let finTxt='';
   if(o.fin&&o.fin.cash!=null&&!isNaN(o.fin.cash)){const f=state.fin||{};
     const useWk=o.fin.wk!=null&&(o.fin.wks>=4||f.wk==null||f.wk==='');
@@ -2062,8 +2105,8 @@ async function htTocApply(o,raw){
   let exTxt='';try{exTxt=htTocExtra(o);}catch(e){exTxt='<div class="sm-row" style="color:var(--t-red)">No he pogut aplicar les dades noves de Hattrick: '+esc(e&&e.message||e)+'</div>';}
   await save();render();showChppReport(rep);htTocLast=raw||'';
   const body=document.getElementById('sheet-body');
-  body.insertAdjacentHTML('beforeend',finTxt+exTxt+(syncEnabled()?'<div class="sm-row" style="color:var(--dim)">Desat i sincronitzat: els altres aparells ho rebran en obrir l\'app.</div>'
-    :'<div class="toc-note">Aquest navegador no té la sincronització activada: les dades només són aquí. Per portar-les a l\'app instal·lada, copia-les i enganxa-les-hi (⚡ Un toc → Enganxa).</div><button class="mini gc" onclick="htTocCopy(\'HT1:\'+htTocLast,this)">📋 Copia les dades</button>'));}
+  body.insertAdjacentHTML('beforeend',finTxt+exTxt+(syncEnabled()?'<div class="sm-row" style="color:var(--dim)">Desat al núvol.</div>'
+    :'<div class="toc-note">Aquest navegador no té el núvol connectat: les dades només són aquí. Per portar-les a l\'app instal·lada, copia-les i enganxa-les-hi (Dades → Marcador manual → Enganxa).</div><button class="mini gc" onclick="htTocCopy(\'HT1:\'+htTocLast,this)">📋 Copia les dades</button>'));}
 /* ===== v11-32 · «Un toc» ampliat ===== */
 // state.ht = {d: dia de la lectura, tr:{type,int,sta,coach,ass}, wk:{a,b,as,m:[[matchId,data,tipus,casa,jugat,[[htid,posició,minuts]]]]},
 //   fin:{cur:{i,c},prev:{i,c},avg:{i,c},g:[[matchId,€]]}, hl: taquilla d'un partit de lliga a casa, sta:{cap,seats,pot,maint},
@@ -2174,7 +2217,7 @@ async function htTocPaste(){let txt='';
   catch(err){setSyncStatus('Un toc: les dades enganxades no són vàlides ('+(err&&err.message||err)+')','err');closeSheet();}}
 function openToc(){
   const code=htTocCode();
-  document.getElementById('sheet-title').textContent='⚡ Hattrick amb un toc';
+  document.getElementById('sheet-title').textContent='⚡ Marcador manual';
   document.getElementById('sheet-body').innerHTML=
     '<div class="psub">Un marcador del navegador llegeix de Hattrick, amb la teva sessió, la plantilla, les setmanes que falten per pujar cada habilitat, l\'entrenament i el personal, qui entrena aquesta setmana, l\'economia, l\'estadi, els propers partits i els jugadors en venda, i obre l\'app ja actualitzada. Només llegeix: no canvia res a Hattrick.</div>'
     +'<div class="toc-note">Si ja tenies el marcador d\'abans de la v11-32, torna a copiar el codi i canvia\'l: el vell només llegeix la plantilla i la caixa.</div>'
@@ -2184,7 +2227,7 @@ function openToc(){
     +'<div class="toc-step"><b>Ordinador:</b> arrossega aquest botó a la barra de marcadors: <a class="toc-link" href="'+esc(code)+'" onclick="return false">⚽ HT → app</a></div>'
     +'<div class="pk-h avail">Fer-lo servir</div>'
     +'<div class="toc-step">Obre Hattrick (qualsevol pàgina, amb la sessió iniciada) i toca el marcador. <button class="mini" onclick="openHtPlayers()">↗ Obre Hattrick</button></div><div class="toc-step"> En uns segons s\'obre l\'app amb el resum del que ha canviat.</div>'
-    +'<div class="toc-note">A l\'iPhone l\'app s\'obrirà a Safari, que té les dades separades de l\'app instal·lada. Si a Safari hi poses el mateix codi de sincronització (un sol cop; agafa les dades del núvol, no les trepitja), l\'app instal·lada ho rep sola. Si no, copia les dades allà i enganxa-les aquí:</div>'
+    +'<div class="toc-note">És la via manual. A l\'iPhone el marcador obre l\'app a Safari, que té les dades separades de l\'app instal·lada: copia les dades allà i enganxa-les aquí. Més còmode: la lectura automàtica (Dades → Com es prepara).</div>'
     +'<button class="mini" onclick="htTocPaste()">📥 Enganxa dades copiades</button>';
   sheetSave=null;document.querySelector('.sheet-actions .save').style.display='none';
   document.getElementById('ov').classList.add('on');}
@@ -2220,8 +2263,8 @@ function renderHtBar(){const el=document.getElementById('ht-bar');if(!el)return;
   const col=stale?'#e4ab3d':'var(--dim)';
   // CSV sempre disponible; la connexió CHPP només es mostra si està configurada
   const chpp=chppReady()?(chppConnected===false?`<button class="mini" onclick="chppConnect()">Connecta</button>`:`<button class="mini" onclick="chppSync()">↻ CHPP</button>`):'';
-  if(last){el.innerHTML=`<div class="htline"><span class="t" style="color:${col}" onclick="openDades()">⚽ ${stale?'⏰ ':''}Hattrick · llegit ${esc(ago)}${stale?' · toca actualitzar':''} ›</span><button class="mini gc" onclick="openToc()" title="Llegeix Hattrick amb el marcador">⚡ Actualitza</button>${chpp}</div>`;return;}
-  el.innerHTML=`<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:12px"><div style="flex:1;min-width:0" onclick="openDades()"><div class="ttl" style="font-size:14px">⚽ Hattrick</div><div class="meta" style="font-size:11.5px;color:${col}">Encara no has llegit les dades del teu equip</div></div><button class="mini gc" onclick="openToc()">⚡ Un toc</button><button class="mini" onclick="openDades()">Dades</button>${chpp}</div>`;}
+  if(last){el.innerHTML=`<div class="htline"><span class="t" style="color:${col}" onclick="openDades()">⚽ ${stale?'⏰ ':''}Hattrick · llegit ${esc(ago)}${stale?' · toca actualitzar':''} ›</span><button class="mini gc" onclick="ghCheck()" title="Mira si ha arribat una lectura nova de Hattrick">↻ Comprova</button>${chpp}</div>`;return;}
+  el.innerHTML=`<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:12px"><div style="flex:1;min-width:0" onclick="openDades()"><div class="ttl" style="font-size:14px">⚽ Hattrick</div><div class="meta" style="font-size:11.5px;color:${col}">Encara no has llegit les dades del teu equip</div></div><button class="mini gc" onclick="ghCheck()">${syncEnabled()?'↻ Comprova':'⚙ Prepara'}</button><button class="mini" onclick="openDades()">Dades</button>${chpp}</div>`;}
 // v11-13: recordatori setmanal (les habilitats canvien un cop per setmana, amb l'entrenament)
 const HT_STALE_DAYS=7;
 const HT_PLAYERS_URL='https://www.hattrick.org/Club/Players/';
@@ -2230,8 +2273,8 @@ function openHtPlayers(){window.open(HT_PLAYERS_URL,'_blank');}
 function htReminderHTML(){const age=htDaysSince();if(age!==null&&age<htStaleDays())return '';if(htSnoozed()||htStaleDays()===Infinity)return '';
   const txt=age===null?'Encara no has llegit les dades de Hattrick':'Fa '+age+' dies de l\'última lectura de Hattrick';
   return `<div class="avw" data-id="htrem"><button class="av-trash snz" onclick="snoozeHt()" title="Posposa 3 dies">💤</button><div class="av" style="border-color:rgba(228,171,61,.55)"><div class="avd"><div class="n">⏰</div><div class="m">${age===null?'':age+' d'}</div></div>
-    <div class="avt"><div class="n">${esc(txt)}</div><div class="s">Obre Hattrick i toca el marcador «HT → app»</div></div>
-    <div class="avbtns"><button class="mini" onclick="openHtPlayers()">↗ HT</button><button class="mini gc" onclick="openToc()">⚡ Un toc</button></div></div></div>`;}
+    <div class="avt"><div class="n">${esc(txt)}</div><div class="s">${syncEnabled()?'Obre Hattrick a Safari: s\'actualitza sol':'Prepara la lectura automàtica a Dades'}</div></div>
+    <div class="avbtns"><button class="mini" onclick="openHtPlayers()">↗ HT</button><button class="mini gc" onclick="ghCheck()">↻ Comprova</button></div></div></div>`;}
 function chppReturn(){const q=new URLSearchParams(location.search);const r=q.get('chpp');if(!r)return;
   q.delete('chpp');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
   if(r==='ok'){chppConnected=true;setSyncStatus('Hattrick connectat ✓','ok');chppSync();}
@@ -2281,22 +2324,24 @@ function dadesGo(i){const f=_dades[i];closeSheet();if(f)setTimeout(f,60);}
 function openDades(){
   const age=htDaysSince(),stale=age===null||age>=htStaleDays(),on=syncEnabled(),snaps=getSnapshots(),ls=snaps.length?snaps[snaps.length-1]:null;
   const ago=age===null?'Encara no has llegit mai Hattrick':(age===0?'Llegit avui':(age===1?'Llegit ahir':'Llegit fa '+age+' dies'));
-  _dades=[openToc,importHtCsv,openHtRem,openSync,restoreSnapshot,exportBackup,importBackup];
+  _dades=[ghCheck,importHtCsv,openHtRem,openSync,restoreSnapshot,exportBackup,importBackup,openAuto,openToc,openHtPlayers];
   const b=(i,t,cls)=>'<button class="mini'+(cls?' '+cls:'')+'" onclick="dadesGo('+i+')">'+t+'</button>';
   const fmtT=t=>{const d=new Date(t);return _fmt(d)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
   document.getElementById('sheet-title').textContent='Dades';
   document.getElementById('sheet-body').innerHTML=
     '<div class="fin-box"><div class="fin-sub">⚽ Hattrick · d\'on venen les dades</div>'
     +'<div class="dd-st'+(stale?' warn':'')+'">'+ago+(stale&&age!==null?' · toca actualitzar':'')+'</div>'
-    +'<div class="dd-tx">Un toc al marcador llegeix de Hattrick la plantilla, les setmanes que falten, l\'entrenament, l\'economia, l\'estadi, els partits i els jugadors en venda.</div>'
-    +'<button class="dd-big" onclick="dadesGo(0)">⚡ Actualitza amb un toc</button>'
-    +'<div class="dd-row">'+b(1,'📄 Importa un CSV')+b(2,'⏰ Recordatori: '+htRemLabel().toLowerCase())+'</div>'
-    +'<div class="dd-tx dim">El CSV només porta la plantilla: fes-lo servir si un dia el marcador falla.</div></div>'
-    +'<div class="fin-box"><div class="fin-sub">📱 Aparells · on són les dades</div>'
-    +'<div class="dd-st">'+(on?'Sincronitzat amb el núvol':'Només en aquest aparell')+'</div>'
-    +'<div class="dd-tx">'+(on?'Cada canvi es desa al núvol i arriba sol als altres aparells que tinguin el mateix codi.'
-      :'No et cal si només fas servir l\'app en un lloc. Activa-ho si la fas servir al mòbil i a l\'ordinador, o si el marcador t\'obre l\'app al navegador i no a la instal·lada (passa a l\'iPhone): amb el mateix codi als dos llocs, es posen al dia sols.')+'</div>'
-    +'<div class="dd-row">'+b(3,on?'☁ Canvia la sincronització':'☁ Activa la sincronització',on?'':'gc')+'</div></div>'
+    +'<div class="dd-tx">'+(on?'Quan obres Hattrick a Safari, el programa «HT Roadmap» llegeix la plantilla, les setmanes que falten, l\'entrenament, l\'economia, l\'estadi, els partits i els jugadors en venda, i aquesta app ho rep en obrir-se.'
+      :'Encara no està preparat. Amb la lectura automàtica n\'hi ha prou d\'obrir Hattrick a Safari: l\'app ho rep sola.')+'</div>'
+    +'<button class="dd-big" onclick="dadesGo('+(on?0:7)+')">'+(on?'↻ Comprova si hi ha dades noves':'⚙ Prepara la lectura automàtica')+'</button>'
+    +'<div class="dd-row">'+b(9,'↗ Obre Hattrick')+b(7,'🛠 Com es prepara')+b(2,'⏰ Recordatori: '+htRemLabel().toLowerCase())+'</div>'
+    +'<div class="dd-row">'+b(8,'⚡ Marcador manual')+b(1,'📄 Importa un CSV')+'</div>'
+    +'<div class="dd-tx dim">El marcador i el CSV són per si un dia la lectura automàtica falla.</div></div>'
+    +'<div class="fin-box"><div class="fin-sub">☁ Núvol · on es desen les dades</div>'
+    +'<div class="dd-st'+(on?'':' warn')+'">'+(on?'Connectat al teu GitHub privat':'Sense núvol: només en aquest aparell')+'</div>'
+    +'<div class="dd-tx">'+(on?'Cada canvi es desa al teu repositori privat «'+esc(syncCfg().repo)+'». Si un dia fas servir l\'app en un altre aparell, posa-hi la mateixa clau i tindrà les mateixes dades.'
+      :'El núvol és un repositori privat teu a GitHub. Fa falta per rebre les lectures de Hattrick i serveix de còpia fora del mòbil.')+'</div>'
+    +'<div class="dd-row">'+b(3,on?'☁ Clau de GitHub':'☁ Connecta el núvol',on?'':'gc')+'</div></div>'
     +'<div class="fin-box"><div class="fin-sub">🕘 Còpies · per no perdre res</div>'
     +'<div class="dd-st">'+(ls?snaps.length+(snaps.length===1?' còpia automàtica':' còpies automàtiques')+' en aquest aparell':'Encara no hi ha cap còpia automàtica')+'</div>'
     +'<div class="dd-tx">'+(ls?'L\'última, del '+fmtT(ls.t)+(ls.why?' ('+esc(ls.why.charAt(0).toLowerCase()+ls.why.slice(1))+')':'')+'. ':'')+'L\'app en fa una abans de cada canvi gros (una lectura de Hattrick, una importació). El fitxer serveix per guardar-ne una fora de l\'aparell.</div>'
@@ -2724,9 +2769,9 @@ function selSimLog(pl,E){const S=E.S;
 
 (async()=>{await load();state.timeline=state.timeline||[];if(!state.coach||state.coach.a1===undefined)state.coach={trainer:5,a1:5,a2:5};render();renderSyncBtn();if(syncEnabled())await pullSync();
   if(autofillSeasonChain()){await save();render();}// v11-17: després del pull, perquè un aparell amb dades velles no les faci passar per noves
-  if(new URLSearchParams(location.search).get('chpp'))chppReturn();else chppStatus();await htTocReceive();})();
-window.addEventListener('focus',()=>{if(syncEnabled())pullSync();});
-window.addEventListener('online',()=>{if(syncEnabled())pullSync();});
+  if(new URLSearchParams(location.search).get('chpp'))chppReturn();else chppStatus();await htTocReceive();await ghPullToc();})();
+window.addEventListener('focus',()=>{if(syncEnabled())pullSync().then(()=>ghPullToc());});
+window.addEventListener('online',()=>{if(syncEnabled())pullSync().then(()=>ghPullToc());});
 </script>
 
 </body>
