@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HT Roadmap
 // @description  Quan obres Hattrick a Safari, llegeix les teves dades (nomes lectura, no canvia res a Hattrick) i les desa al teu repositori privat de GitHub, perque l'app HT Roadmap les rebi sola.
-// @version      1.0
+// @version      1.1
 // @match        *://*.hattrick.org/*
 // @run-at       document-end
 // @grant        GM.getValue
@@ -103,7 +103,10 @@
   }
   async function pack(o) {
     var u = new TextEncoder().encode(JSON.stringify(o)), b = u, z = 'p';
-    if (window.CompressionStream) { b = new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); z = 'z'; }
+    // v1.1: dins l'extensio de Safari la compressio pot fallar ("Invalid type should be ArrayBuffer"): llavors s'envia sense comprimir
+    try {
+      if (window.CompressionStream) { b = new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); z = 'z'; }
+    } catch (e) { b = u; z = 'p'; }
     var q = ''; for (var i = 0; i < b.length; i++) q += String.fromCharCode(b[i]);
     return z + btoa(q).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
@@ -120,6 +123,7 @@
   var busy = false;
   async function run(force) {
     if (busy) return; busy = true;
+    var step = '';
     try {
       if (!G) { show('\u26a0 HT Roadmap: l\'extensi\u00f3 no deixa desar la clau', '#a33'); return; }
       var tok = await getV('tok', '');
@@ -127,16 +131,20 @@
       var now = Date.now(), last = +(await getV('last', 0)) || 0, fail = +(await getV('fail', 0)) || 0;
       if (!force && (now - last < EVERY || now - fail < RETRY)) { idle(); return; }
       show('\u23f3 HT Roadmap: llegint Hattrick\u2026');
+      step = 'llegint';
       var o = await readHt();
       if (!o) { await setV('fail', Date.now() - RETRY + 2 * 60 * 1000); idle(); return; }   // sense sessio iniciada: no es fa res (es torna a mirar al cap de 2 min)
       show('\u23f3 HT Roadmap: desant\u2026');
-      await send(tok, { v: 1, t: o.t, d: await pack(o) });
+      step = 'preparant';
+      var d = await pack(o);
+      step = 'desant';
+      await send(tok, { v: 1, t: o.t, d: d });
       await setV('last', Date.now()); await setV('fail', 0);
       show('\u2705 HT Roadmap: dades enviades', '#1e7c4a', null, 5000);
     } catch (e) {
       await setV('fail', Date.now());
       if (e && e.status === 401) show('\ud83d\udd11 HT Roadmap: ' + e.message + ' \u00b7 toca per canviar-la', '#a33', askKey);
-      else show('\u26a0 HT Roadmap: ' + (e && e.message || e) + ' \u00b7 toca per tornar-ho a provar', '#a33', function () { run(true); });
+      else show('\u26a0 HT Roadmap: ' + (step ? '[' + step + '] ' : '') + (e && e.message || e) + ' \u00b7 toca per tornar-ho a provar', '#a33', function () { run(true); });
     } finally { busy = false; }
   }
   run(false);
