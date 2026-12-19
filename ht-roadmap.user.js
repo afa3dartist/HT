@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HT Roadmap
 // @description  Quan obres Hattrick a Safari, llegeix les teves dades (nomes lectura, no canvia res a Hattrick) i les desa al teu repositori privat de GitHub, perque l'app HT Roadmap les rebi sola.
-// @version      1.1
+// @version      1.2
 // @match        *://*.hattrick.org/*
 // @run-at       document-end
 // @grant        GM.getValue
@@ -28,19 +28,22 @@
   // ---------- petita etiqueta a baix a l'esquerra ----------
   var pill = document.createElement('div');
   pill.id = 'htr-pill';
-  pill.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483647;max-width:86vw;background:#1e7c4a;color:#fff;font:600 15px/1.3 -apple-system,Helvetica,Arial,sans-serif;padding:9px 13px;border-radius:20px;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer;transition:opacity .4s';
+  // v1.2: Hattrick es veu en mida d'escriptori al mobil i tot queda petit: el retol s'engrandeix en la mateixa proporcio
+  var K = Math.max(1, Math.min(3.2, (window.innerWidth || 0) / (screen.width || window.innerWidth || 1)));
+  function px(n) { return Math.round(n * K) + 'px'; }
+  pill.style.cssText = 'position:fixed;left:' + px(8) + ';bottom:' + px(8) + ';z-index:2147483647;max-width:86vw;background:#1e7c4a;color:#fff;font:600 ' + px(15) + '/1.3 -apple-system,Helvetica,Arial,sans-serif;padding:' + px(9) + ' ' + px(13) + ';border-radius:' + px(22) + ';box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer;transition:opacity .4s';
   var onTap = null, hideT = null;
   pill.addEventListener('click', function () { if (onTap) onTap(); });
   function show(txt, color, tap, hideMs) {
     clearTimeout(hideT);
-    pill.textContent = txt; pill.style.background = color || '#1e7c4a'; pill.style.opacity = '1'; pill.style.padding = '9px 13px';
+    pill.textContent = txt; pill.style.background = color || '#1e7c4a'; pill.style.opacity = '1'; pill.style.padding = px(9) + ' ' + px(13); pill.style.fontSize = px(15);
     onTap = tap || null;
     if (!pill.parentNode) (document.body || document.documentElement).appendChild(pill);
     if (hideMs) hideT = setTimeout(idle, hideMs);
   }
   function idle() {            // queda un punt discret; tocar-lo força una lectura
     clearTimeout(hideT);
-    pill.textContent = '\u26a1'; pill.style.background = '#1e7c4a'; pill.style.opacity = '.45'; pill.style.padding = '5px 9px';
+    pill.textContent = '\u26a1'; pill.style.background = '#1e7c4a'; pill.style.opacity = '.85'; pill.style.padding = px(8) + ' ' + px(12); pill.style.fontSize = px(19);
     onTap = function () { run(true); };
     if (!pill.parentNode) (document.body || document.documentElement).appendChild(pill);
   }
