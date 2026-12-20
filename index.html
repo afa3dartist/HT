@@ -147,6 +147,15 @@
   .compete-btn.on{color:var(--t-soft);border-color:rgba(125,148,160,.5)}
   .pit-legend{font-size:11px;color:var(--dim);text-align:center;margin-top:9px}
   .tok .st{font-size:9.5px;line-height:1.1;margin-top:1px;color:#ffd76a;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.8);white-space:nowrap}
+  .bench-row{justify-content:center}
+  #pit-bench .bchip.bsub{width:25%}
+  .bchip .bl{font-size:10.5px;line-height:1.15;color:rgba(255,255,255,.9);margin-bottom:5px;white-space:nowrap}
+  #pit-bench .bchip.bempty .circ{background:rgba(255,255,255,.12);border:2px dashed rgba(255,255,255,.55);box-shadow:none}
+  #pit-bench .bchip.bsub.dragover .circ{box-shadow:0 0 0 3px #fff,0 0 14px rgba(255,255,255,.7)}
+  .pit-starbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--brd);background:var(--panel2);color:var(--dim);font-size:19px;line-height:1;padding:0;cursor:pointer}
+  .pit-starbtn.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+  .tok.stars.filled .circ{font-size:14px}
+  .tok .sb{position:absolute;top:-4px;right:-4px;font-size:12px;line-height:1;color:#ffc93c;text-shadow:0 1px 2px rgba(0,0,0,.55)}
   .pit-rate{margin-top:14px;border-top:1px solid var(--brd);padding-top:12px}
   .rt-h{font-family:"Oswald";font-size:14px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:8px}
   .rt-opts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
@@ -638,7 +647,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-36</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-38</span></div>
     <div class="top-btns"><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -683,7 +692,7 @@
     <div><div class="pit-title" id="pit-title">Alineació</div><div class="pit-sub" id="pit-sub"></div></div>
     <button class="pit-close" onclick="closePitch()">✕</button>
   </div>
-  <div class="pit-controls"><div class="seg" id="pit-match"></div><span class="pit-count" id="pit-count"></span></div>
+  <div class="pit-controls"><div class="seg" id="pit-match"></div><span style="display:flex;align-items:center;gap:10px;margin-left:auto"><span class="pit-count" id="pit-count"></span><button class="pit-starbtn" id="pit-starbtn" onclick="rtToggleStars()" aria-label="Posició o estrelles">★</button></span></div>
   <div class="pit-forms" id="pit-forms"></div>
   <div class="pitch-mini" id="pitch-mini"></div>
   <div class="pit-bench" id="pit-bench"></div>
@@ -1307,9 +1316,10 @@ function renderPitch(){const s=curOwner();const lu=ensureLineups(s)[pitMatch];co
     const coin=money?'<span class="coin sm coin-tok">$</span>':'';
     const heart=homep?'<span class="heart-tok">♥</span>':'';
     if(pitSwap&&pitSwapSel===sid)cls+=' swapsel';
+    let sb='';if(rto.stars&&RT&&RT.stars[sid]!=null){inner=rtFmt(RT.stars[sid]);cls+=' stars';sb='<span class="sb">★</span>';}
     const oc=`tokTap('${sid}','${statSeason}')`;
-    html+=`<div class="${cls}" data-sid="${sid}" style="left:${x}%;top:${y}%" onclick="${oc}"><div class="circ">${inner}${badge}${coin}${heart}</div>${nm?`<div class="nm">${esc(nm)}</div>`:''}${RT&&RT.stars[sid]!=null?`<div class="st">★ ${rtFmt(RT.stars[sid])}</div>`:''}</div>`;});
-  document.getElementById('pitch-mini').innerHTML=html;try{renderPitRate(RT,rto);}catch(e){}
+    html+=`<div class="${cls}" data-sid="${sid}" style="left:${x}%;top:${y}%" onclick="${oc}"><div class="circ">${inner}${sb}${badge}${coin}${heart}</div>${nm?`<div class="nm">${esc(nm)}</div>`:''}</div>`;});
+  document.getElementById('pitch-mini').innerHTML=html;{const sbt=document.getElementById('pit-starbtn');if(sbt)sbt.classList.toggle('on',!!rto.stars);}try{renderPitRate(RT,rto);}catch(e){}
   const lg=document.querySelector('.pit-legend');if(lg)lg.innerHTML=pitSwap?'⇄ Mode intercanvi: toca un jugador i després la casella destí (o buida)':'🟢 100% · 🔵 50% · ⚪ no entrena · ⚫ a fitxar<br>Mantén premut un jugador i arrossega’l per canviar-lo de posició';renderBench();
   renderPitSummary();}
 
@@ -1364,6 +1374,7 @@ function rtTeam(lu,o){const pl=[];BOARD.forEach(a=>{const d=lu.slots[a[0]];if(!d
   pl.forEach(e=>{out.stars[e.sid]=rtStars(e.ps,e.line,e.side)*cal.k;});
   const q=k=>Math.max(1,Math.floor((out.sect[k]-1)*4+1));out.hat=3*q('mf')+q('dl')+q('dc')+q('dr')+q('al')+q('ac')+q('ar');
   return out;}
+function rtToggleStars(){rtSet('stars',rtOpts().stars?0:1);}
 async function rtSet(k,v){state.rate=Object.assign({},state.rate||{});state.rate[k]=v;await save();renderPitch();}
 function rtMore(){const o=rtOpts();
   openSheet('Opcions del partit',[
@@ -2540,7 +2551,7 @@ function moveSlot(a,b){const s=curOwner();if(!s)return;const lu=ensureLineups(s)
 (function(){const pm=document.getElementById('pitch-mini');if(!pm)return;
   let st=null,noClick=0;
   const filled=sid=>{const s=curOwner();return !!(s&&sid&&ensureLineups(s)[pitMatch].slots[sid]);};
-  const root=pm.closest('.pitsheet')||pm;const tokAt=(x,y)=>{const e=document.elementFromPoint(x,y);if(!e||!e.closest)return null;const t=e.closest('.tok');if(t&&pm.contains(t))return t;return e.closest('#pit-bench');};
+  const root=pm.closest('.pitsheet')||pm;const tokAt=(x,y)=>{const e=document.elementFromPoint(x,y);if(!e||!e.closest)return null;const t=e.closest('.tok');if(t&&pm.contains(t))return t;const bs=e.closest('.bsub');if(bs)return bs;return e.closest('#pit-bench');};
   function cancel(){if(!st)return;clearTimeout(st.timer);if(st.ghost)st.ghost.remove();st.el.classList.remove('dragsrc');if(st.over)st.over.classList.remove('dragover');st=null;}
   function activate(x,y){if(!st||st.active)return;st.active=true;try{if(navigator.vibrate)navigator.vibrate(15);}catch(e){}
     const g=st.el.cloneNode(true);g.classList.add('dragghost');g.style.position='fixed';g.style.left=x+'px';g.style.top=y+'px';g.style.pointerEvents='none';g.style.zIndex='999';
@@ -2550,8 +2561,8 @@ function moveSlot(a,b){const s=curOwner();if(!s)return;const lu=ensureLineups(s)
     if(!st.active){const d=Math.hypot(x-st.x0,y-st.y0);if(st.mouse){if(d>6)activate(x,y);else return false;}else{if(d>10)cancel();return false;}}
     st.ghost.style.left=x+'px';st.ghost.style.top=y+'px';const t=tokAt(x,y);
     if(st.over&&st.over!==t)st.over.classList.remove('dragover');if(t&&t!==st.el)t.classList.add('dragover');st.over=t;return true;}
-  function end(x,y){if(!st)return false;const was=st.active,src=st.sid,pid=st.pid;const t=was?tokAt(x,y):null;const dst=t?(t.dataset.sid||''):'';const toBench=!!(t&&t.id==='pit-bench');cancel();
-    if(was){noClick=Date.now();if(pid){if(dst)benchPlace(pid,dst);}else if(toBench)removeFromLineup(src);else if(dst&&dst!==src)moveSlot(src,dst);}return was;}
+  function end(x,y){if(!st)return false;const was=st.active,src=st.sid,pid=st.pid;const t=was?tokAt(x,y):null;const dst=t?(t.dataset.sid||''):'';const sub=t?(t.dataset.sub||''):'';const toBench=!!(t&&t.id==='pit-bench');cancel();
+    if(was){noClick=Date.now();if(pid){if(dst)benchPlace(pid,dst);else if(sub)subSet(sub,pid);}else if(sub)subFromPitch(src,sub);else if(toBench)removeFromLineup(src);else if(dst&&dst!==src)moveSlot(src,dst);}return was;}
   root.addEventListener('touchstart',e=>{if(e.touches.length!==1){cancel();return;}const t=e.target.closest&&e.target.closest('.tok,.bchip');if(!t||!(t.dataset.pid||filled(t.dataset.sid)))return;const p=e.touches[0];start(t,p.clientX,p.clientY,false);},{passive:true});
   root.addEventListener('touchmove',e=>{const p=e.touches[0];if(p&&move(p.clientX,p.clientY))e.preventDefault();},{passive:false});
   root.addEventListener('touchend',e=>{const p=e.changedTouches[0];if(p&&end(p.clientX,p.clientY))e.preventDefault();});
@@ -2590,16 +2601,40 @@ function trainSk(){const s=curOwner();const c=s?(pitKind==='phase'?s.trainType:s
 function benchPlayers(){const s=curOwner();if(!s)return [];const lu=ensureLineups(s)[pitMatch];const used={};Object.keys(lu.slots).forEach(k=>{const d=lu.slots[k];if(d&&d.playerId)used[d.playerId]=1;});
   const sk=trainSk();return state.players.filter(p=>!used[p.id]).sort((a,b)=>(sk?((+b[sk]||0)-(+a[sk]||0)):0)||((b.tsi||0)-(a.tsi||0)));}
 function renderBench(){const el=document.getElementById('pit-bench');const s=curOwner();if(!el||!s)return;const lu=ensureLineups(s)[pitMatch];
-  const list=benchPlayers();const sk=trainSk();if(pitSel&&!list.some(p=>p.id===pitSel))pitSel=null;
-  const chips=list.map(p=>{const meta='';
-    return '<div class="bchip'+(p.planned?' bsg':'')+(pitSel===p.id?' sel':'')+'" data-pid="'+p.id+'" onclick="benchTap(&quot;'+p.id+'&quot;)"><div class="circ">'+benchAbbr(p)+(p.home?'<span class="bh">♥</span>':'')+'</div><b>'+esc(p.nom||'?')+'</b>'+(meta?'<small>'+esc(meta)+'</small>':'')+'</div>';}).join('');
-  el.innerHTML='<div class="bench-h">Banqueta · '+list.length+'</div>'+(list.length?'<div class="bench-row">'+chips+'</div>':'<div class="bench-empty">Tots els jugadors són al camp.</div>');
+  const subs=subsOf(lu);const list=benchPlayers();if(pitSel&&!list.some(p=>p.id===pitSel))pitSel=null;let nS=0;
+  const chips=SUBS.map(a=>{const p=subs[a[0]]?state.players.find(q=>q.id===subs[a[0]]):null;if(p)nS++;
+    return '<div class="bchip bsub'+(p?'':' bempty')+(p&&p.planned?' bsg':'')+(p&&pitSel===p.id?' sel':'')+'" data-sub="'+a[0]+'"'+(p?' data-pid="'+p.id+'"':'')+' onclick="subTap(&quot;'+a[0]+'&quot;)"><small class="bl">'+a[1]+'</small><div class="circ">'+(p?benchAbbr(p)+(p.home?'<span class="bh">♥</span>':''):'')+'</div><b>'+(p?esc(p.nom||'?'):'&nbsp;')+'</b></div>';}).join('');
+  el.innerHTML='<div class="bench-h">Substituts · '+nS+'/7</div><div class="bench-row">'+chips+'</div>';
   const n=BOARD.filter(a=>lu.slots[a[0]]).length;const c=document.getElementById('pit-count');
   if(c){c.textContent=n+'/11';c.className='pit-count'+(n===11?' ok':n>11?' over':'');}
   const pm=document.getElementById('pitch-mini');if(pm){pm.classList.toggle('full',outfieldN(lu)>=10);pm.classList.toggle('picking',!!pitSel);}
   const lg=document.querySelector('.pit-legend');
   if(lg){const pl=pitSel?state.players.find(p=>p.id===pitSel):null;
     lg.innerHTML=pl?('<b class="lg-pick">Toca la casella on vols posar '+esc(pl.nom)+'</b>'):'<i class="lgd" style="background:#c8f55a"></i>entrena 100%<i class="lgd" style="background:#8fd8ff"></i>50%<i class="lgd" style="background:#fff"></i>no entrena<i class="lgd" style="background:#e3eeff;box-shadow:0 0 0 1.5px #1c6fd1"></i>a fitxar<br>Toca un jugador per canviar-lo o treure’l · mantén-lo premut per arrossegar-lo';}}
+// v11-38 · Substituts: 7 llocs com a Hattrick (lu.subs = {clau: id del jugador})
+const SUBS=[['POR','Porter','por'],['DC','Def. central','def'],['LAT','Lateral','def'],['MI','Mig','cre'],['DAV','Davanter','ano'],['EXT','Extrem','ext'],['EXTRA','Extra','']];
+function subsOf(lu){if(!lu.subs)lu.subs={};const used={};Object.keys(lu.slots).forEach(k=>{const d=lu.slots[k];if(d&&d.playerId)used[d.playerId]=1;});
+  Object.keys(lu.subs).forEach(k=>{const id=lu.subs[k];if(!id||used[id]||!state.players.some(p=>p.id===id))delete lu.subs[k];});return lu.subs;}
+function subSet(key,pid){const s=curOwner();if(!s)return;const sb=subsOf(ensureLineups(s)[pitMatch]);const from=pid?Object.keys(sb).find(k=>sb[k]===pid):'';const old=sb[key];
+  if(from)delete sb[from];if(pid)sb[key]=pid;else delete sb[key];if(from&&old&&from!==key)sb[from]=old;pitSel=null;save();closeSheet();renderPitch();}
+function subFromPitch(sid,key){const s=curOwner();if(!s)return;const lu=ensureLineups(s)[pitMatch];const d=lu.slots[sid];if(!d||!d.playerId)return;const pid=d.playerId;
+  delete lu.slots[sid];if(pitKind==='phase')removeSignBrief(s.id,sid,pitMatch);subsOf(lu)[key]=pid;save();renderPitch();renderLinia();}
+function subTap(key){const s=curOwner();if(!s)return;const sb=subsOf(ensureLineups(s)[pitMatch]);const a=SUBS.find(x=>x[0]===key);const pid=sb[key];
+  if(!pid)return openSub(key);const pl=state.players.find(p=>p.id===pid);
+  openMenu((pl?pl.nom:'?')+' · substitut '+a[1].toLowerCase(),[
+    {ic:'↑',lab:'Posa’l al camp',sub:'Després toca la casella on ha de jugar',fn:()=>{pitSel=pid;renderBench();}},
+    {ic:'⇄',lab:'Canvia’l per un altre',fn:()=>openSub(key)},
+    {ic:'✕',lab:'Treu-lo de la banqueta',fn:()=>subSet(key,'')},
+    {ic:'📊',lab:'Veure la fitxa',fn:()=>openStats(pid)}]);}
+function openSub(key){const s=curOwner();if(!s)return;const lu=ensureLineups(s)[pitMatch];const sb=subsOf(lu);const a=SUBS.find(x=>x[0]===key);const sk=a[2];
+  const inSub={};Object.keys(sb).forEach(k=>{inSub[sb[k]]=k;});
+  const list=benchPlayers().slice().sort((x,y)=>(sk?((+y[sk]||0)-(+x[sk]||0)):0)||((y.tsi||0)-(x.tsi||0)));
+  const row=p=>{const o=inSub[p.id];const ol=o&&o!==key?(SUBS.find(x=>x[0]===o)||[])[1]:'';const v=sk?(+p[sk]||0):0;
+    return '<button class="pk-row avail'+(sb[key]===p.id?' cur':'')+'" onclick="subSet(\''+key+'\',\''+p.id+'\')"><span class="pk-nm">'+(p.home?'<span class="heart sm">♥</span>':'')+(p.planned?'🔷 ':'')+esc(p.nom)+'</span><span class="pk-meta">'+(v>0?(SKILL_LAB[sk]||'')+' '+v:'—')+(ol?' · <span class="pk-pos">subst. '+esc(ol)+'</span>':'')+'</span></button>';};
+  document.getElementById('sheet-title').textContent='Substitut · '+a[1];
+  document.getElementById('sheet-body').innerHTML='<div class="pk-quick"><button onclick="subSet(\''+key+'\',\'\')">— Buida</button></div><div class="pk-h avail">Fora de l’onze ('+list.length+')</div>'+(list.length?list.map(row).join(''):'<div class="lp-empty">Tots els jugadors són al camp.</div>');
+  sheetSave=null;var sv=document.querySelector('.sheet-actions .save');if(sv)sv.style.display='none';
+  document.getElementById('ov').classList.add('on');}
 function benchTap(pid){pitSel=(pitSel===pid)?null:pid;renderBench();}
 function benchPlace(pid,sid){const a=BOARD.find(x=>x[0]===sid);if(!a)return;pitSel=null;placePlayer(sid,a[1],pid);}
 function tokTap(sid,ss){const s=curOwner();if(!s)return;const lu=ensureLineups(s)[pitMatch];const a=BOARD.find(x=>x[0]===sid);if(!a)return;const role=a[1];const d=lu.slots[sid];
@@ -2607,7 +2642,7 @@ function tokTap(sid,ss){const s=curOwner();if(!s)return;const lu=ensureLineups(s
   if(d&&d.playerId){const pl=state.players.find(p=>p.id===d.playerId);
     return openMenu((pl?pl.nom:'?')+' · '+role,[
       {ic:'⇄',lab:'Canvia’l per un altre',sub:'Tria qui juga en aquesta posició',fn:()=>openSlot(sid,role)},
-      {ic:'↓',lab:'Treu-lo de l’alineació',sub:'Torna a la banqueta',fn:()=>removeFromLineup(sid)},
+      {ic:'↓',lab:'Treu-lo de l’alineació',sub:'La casella queda buida',fn:()=>removeFromLineup(sid)},
       {ic:'📊',lab:'Veure la fitxa',fn:()=>openStats(d.playerId,ss,'now',sid,role)}]);}
   openSlot(sid,role);}
 // Un jugador «a fitxar» creat des de l'alineació d'una fase crea també l'element «Fitxar» al Club (lligat al jugador: s'esborra amb ell)
