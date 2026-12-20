@@ -647,7 +647,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-38</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-39</span></div>
     <div class="top-btns"><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -693,6 +693,7 @@
     <button class="pit-close" onclick="closePitch()">✕</button>
   </div>
   <div class="pit-controls"><div class="seg" id="pit-match"></div><span style="display:flex;align-items:center;gap:10px;margin-left:auto"><span class="pit-count" id="pit-count"></span><button class="pit-starbtn" id="pit-starbtn" onclick="rtToggleStars()" aria-label="Posició o estrelles">★</button></span></div>
+  <div id="pit-copyrow" style="margin:-2px 0 10px"></div>
   <div class="pit-forms" id="pit-forms"></div>
   <div class="pitch-mini" id="pitch-mini"></div>
   <div class="pit-bench" id="pit-bench"></div>
@@ -1296,9 +1297,21 @@ function openPhasePitch(id){pitKind='phase';pitCurrent=id;pitMatch='lliga';pitSw
   renderControls();document.getElementById('pit-forms').innerHTML='';renderPitch();document.getElementById('pitchov').classList.add('on');}
 function renderControls(){const s=curOwner();
   document.getElementById('pit-match').innerHTML=['lliga','copa'].map(m=>`<button class="${m===pitMatch?'on':''}" onclick="setMatch('${m}')">${m==='lliga'?'Lliga':'Copa'}</button>`).join('');
+  const cr=document.getElementById('pit-copyrow');if(cr)cr.innerHTML='<button class="mini" onclick="pitCopyOther()">⧉ Copia aquí la de '+(pitMatch==='lliga'?'Copa':'Lliga')+'</button>';
   const c=document.getElementById('pit-compete');
   if(c){c.className='compete-btn '+(s.compete?'on':'off');c.textContent=s.compete?'● Competint':'● No competint';}
   const sw=document.getElementById('pit-swap');if(sw){sw.className='compete-btn '+(pitSwap?'swon':'swoff');sw.textContent=pitSwap?'⇄ Intercanviant…':'⇄ Intercanvia';}}
+// v11-39 · Copiar l'alineació de l'altre partit (Lliga ↔ Copa)
+function pitCopyOther(){const s=curOwner();if(!s)return;const L=ensureLineups(s);const from=pitMatch==='lliga'?'copa':'lliga';const src=L[from],dst=L[pitMatch];
+  const nm=m=>m==='lliga'?'Lliga':'Copa';
+  if(!Object.keys(src.slots||{}).length){setSyncStatus('L\'alineació de '+nm(from)+' és buida','err');return;}
+  const go=async()=>{const ph=(pitKind==='phase')?s:null;
+    if(ph)Object.keys(dst.slots||{}).forEach(k=>removeSignBrief(ph.id,k,pitMatch));
+    dst.slots=JSON.parse(JSON.stringify(src.slots||{}));dst.subs=JSON.parse(JSON.stringify(src.subs||{}));dst.formation=src.formation;
+    // les caselles «a fitxar» copiades no creen un segon «Fitxar» al Club: és el mateix fitxatge que el de l'altre partit
+    pitSel=null;await save();closeSheet();renderControls();renderPitch();renderLinia();setSyncStatus('Alineació de '+nm(from)+' copiada a '+nm(pitMatch),'ok');};
+  if(Object.keys(dst.slots||{}).length||Object.keys(dst.subs||{}).length)confirmSheet('L\'alineació de '+nm(pitMatch)+' que tens ara se substituirà per la de '+nm(from)+' (onze i substituts).',go,'Copia');
+  else go();}
 function setMatch(m){pitMatch=m;pitSwapSel=null;renderControls();renderPitch();}
 async function toggleCompete(){const s=curOwner();s.compete=!s.compete;await save();renderControls();renderPitch();}
 function renderForms(){const lu=ensureLineups(curOwner())[pitMatch];
