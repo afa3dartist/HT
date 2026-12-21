@@ -324,7 +324,12 @@
   .fin-tb td{padding:6px 3px;text-align:right;border-top:1px solid var(--brd)}
   .fin-tb th:first-child,.fin-tb td:first-child{text-align:left}
   .fin-tb td.dimc{color:var(--dim)}.fin-tb tr.neg td:nth-child(4){color:var(--t-red);font-weight:600}
-  .fin-note{font-size:11px;color:var(--dim);margin-top:7px}
+  .fin-split{font-size:11px;color:var(--dim);font-weight:400;margin-top:2px;line-height:1.45}.fin-split>div{white-space:nowrap}
+.fin-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 4px 0 2px;vertical-align:0}.fin-dot.c{background:var(--acc)}.fin-dot.j{background:var(--amber)}
+.fin-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--dim);margin-top:4px}
+.fin-tot{font-weight:700}.fin-tot b{font-size:15px}
+.fin-tb td{vertical-align:top}
+.fin-note{font-size:11px;color:var(--dim);margin-top:7px}
   .lp-card{border:1px solid var(--brd);border-radius:14px;background:var(--panel);padding:14px}
   .lp-obj{font-size:12.5px;color:var(--t-soft);background:rgba(228,171,61,.1);border:1px solid rgba(228,171,61,.35);border-radius:9px;padding:9px 11px;margin-bottom:6px}
   .lp-lab{font-family:"Oswald";text-transform:uppercase;letter-spacing:.08em;font-size:10px;color:var(--dim);margin:15px 0 8px}
@@ -677,7 +682,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-47</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-48</span></div>
     <div class="top-btns"><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -1831,10 +1836,10 @@ function finSeason(sim,s){const R=seaRange(s);if(!R||R.end<=sim.t0)return null;
   const evs=sim.evs.filter(e=>e.t>=a&&e.t<b);
   const buy=evs.filter(e=>e.amt<0).reduce((n,e)=>n+e.amt,0),sale=evs.filter(e=>e.amt>0).reduce((n,e)=>n+e.amt,0);
   const pts=sim.pts.filter(p=>p.t>=a&&p.t<b);let mn=pa.c;pts.forEach(p=>{if(p.c<mn)mn=p.c;});
-  return {a:a,b:b,start:pa.c,end:pb.c,res:pb.res,buy:buy,sale:sale,weeks:(pb.c+pb.res)-(pa.c+pa.res)-buy-sale,min:mn,evs:evs,cur:R.start<sim.t0};}
+  return {a:a,b:b,start:pa.c,end:pb.c,res:pb.res,res0:pa.res,tot0:pa.c+pa.res,tot1:pb.c+pb.res,buy:buy,sale:sale,weeks:(pb.c+pb.res)-(pa.c+pa.res)-buy-sale,min:mn,evs:evs,cur:R.start<sim.t0};}
 function finChart(sim,a,b,H,marks){
-  const W=360,top=16,bot=H-16;const pts=[{t:a,c:finAt(sim,a).c}].concat(sim.pts.filter(p=>p.t>a&&p.t<b));const last=finAt(sim,_add(b,-1));pts.push({t:b,c:last.c});
-  let mx=Math.max(sim.cap||0,1),mn=0;pts.forEach(p=>{if(p.c>mx)mx=p.c;if(p.c<mn)mn=p.c;});
+  const W=360,top=16,bot=H-16;const p0=finAt(sim,a);const pts=[{t:a,c:p0.c,res:p0.res}].concat(sim.pts.filter(p=>p.t>a&&p.t<b));const last=finAt(sim,_add(b,-1));pts.push({t:b,c:last.c,res:last.res});
+  let mx=Math.max(sim.cap||0,1),mn=0;pts.forEach(p=>{const T=p.c+Math.max(0,+p.res||0);if(T>mx)mx=T;if(p.c<mn)mn=p.c;});
   const X=t=>((t-a)/(b-a)*W),Y=c=>(top+(mx-c)/(mx-mn)*(bot-top));
   const line=pts.map(p=>X(p.t).toFixed(1)+','+Y(p.c).toFixed(1)).join(' ');
   const neg=mn<0;const col=neg?'var(--t-red)':'var(--acc)';
@@ -1842,6 +1847,8 @@ function finChart(sim,a,b,H,marks){
   (marks||[]).forEach(m=>{if(m.t>a&&m.t<b)s+='<line x1="'+X(m.t).toFixed(1)+'" y1="4" x2="'+X(m.t).toFixed(1)+'" y2="'+bot+'" stroke="var(--brd)"/>';});
   if(sim.cap>0)s+='<line x1="0" y1="'+Y(sim.cap).toFixed(1)+'" x2="'+W+'" y2="'+Y(sim.cap).toFixed(1)+'" stroke="var(--amber)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>';
   if(neg)s+='<line x1="0" y1="'+Y(0).toFixed(1)+'" x2="'+W+'" y2="'+Y(0).toFixed(1)+'" stroke="var(--t-red)" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>';
+  if(pts.some(p=>+p.res>0)){const up=pts.map(p=>X(p.t).toFixed(1)+','+Y(p.c+Math.max(0,+p.res||0)).toFixed(1)).join(' '),dn=pts.slice().reverse().map(p=>X(p.t).toFixed(1)+','+Y(p.c).toFixed(1)).join(' ');
+    s+='<polygon points="'+up+' '+dn+'" fill="var(--amber)" opacity=".35"/><polyline points="'+up+'" fill="none" stroke="var(--amber)" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';}
   s+='<polygon points="0,'+bot+' '+line+' '+W+','+bot+'" fill="'+col+'" opacity=".12"/><polyline points="'+line+'" fill="none" stroke="'+col+'" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';
   sim.evs.forEach(e=>{if(e.t>=a&&e.t<b){const p=sim.after[e.x.id];s+='<circle cx="'+X(e.t).toFixed(1)+'" cy="'+Y(p.c).toFixed(1)+'" r="4" fill="'+(e.amt<0?'var(--t-red)':'var(--acc)')+'"/>';}});
   (marks||[]).forEach(m=>{if(m.lab)s+='<text x="'+X(m.mid).toFixed(1)+'" y="'+(H-3)+'" text-anchor="middle" class="fin-ax">'+m.lab+'</text>';});
@@ -1854,10 +1861,13 @@ function finSeasonCardHTML(s){
   const F=finSeason(sim,s);if(!F)return '';
   const neg=F.min<0;
   return '<div class="fin-card'+(neg?' neg':'')+'" onclick="openCaixa()"><div class="fin-h"><span>💶 Caixa de la temporada</span><span class="fin-more">Totes ›</span></div>'
-    +'<div class="fin-row"><div><div class="fin-l">'+(F.cur?'Avui':'En començar')+'</div><div class="fin-big">'+finM(F.start)+'</div></div><div class="fin-arr">→</div><div style="text-align:right"><div class="fin-l">En acabar</div><div class="fin-big'+(F.end<0?' neg':'')+'">'+finM(F.end)+'</div></div></div>'
-    +finChart(sim,F.a,F.b,70)
-    +'<div class="fin-pills">'+(F.buy?'<span class="fin-pill neg">Fitxatges '+finM(F.buy)+'</span>':'')+(F.sale?'<span class="fin-pill pos">Vendes '+finSigned(F.sale)+'</span>':'')+'<span class="fin-pill '+(F.weeks<0?'neg':'pos')+'">Setmanes '+finSigned(F.weeks)+'</span><span class="fin-pill">Reserves '+finM(F.res)+'</span></div>'
+    +'<div class="fin-row"><div><div class="fin-l">'+(F.cur?'Avui':'En començar')+' · total</div><div class="fin-big">'+finM(F.tot0)+'</div>'+finSplit(F.start,F.res0)+'</div><div class="fin-arr">→</div><div style="text-align:right"><div class="fin-l">En acabar · total</div><div class="fin-big'+(F.tot1<0?' neg':'')+'">'+finM(F.tot1)+'</div>'+finSplit(F.end,F.res)+'</div></div>'
+    +finChart(sim,F.a,F.b,70)+finLegend(F.res0>0||F.res>0)
+    +'<div class="fin-pills">'+(F.buy?'<span class="fin-pill neg">Fitxatges '+finM(F.buy)+'</span>':'')+(F.sale?'<span class="fin-pill pos">Vendes '+finSigned(F.sale)+'</span>':'')+'<span class="fin-pill '+(F.weeks<0?'neg':'pos')+'">Setmanes '+finSigned(F.weeks)+'</span></div>'
     +(neg?'<div class="fin-warn">⚠ La caixa baixa fins a '+finM(F.min)+' aquesta temporada.</div>':'')+'</div>';}
+// Desglossament caixa / junta sota d'un total, i llegenda del gràfic
+function finSplit(c,r){return '<div class="fin-split"><div><span class="fin-dot c"></span>caixa '+finM(c)+'</div>'+(+r>0?'<div><span class="fin-dot j"></span>junta '+finM(r)+'</div>':'')+'</div>';}
+function finLegend(j){return j?'<div class="fin-leg"><span><span class="fin-dot c"></span>Caixa: el que pots gastar</span><span><span class="fin-dot j"></span>Junta: el que passa del sostre</span></div>':'';}
 // Línia de diners a cada fitxatge o venda
 function finItemLine(x){
   if(x.kind!=='buy'&&x.kind!=='sale')return '';const sim=finSim();if(!sim)return '';const p=sim.after[x.id];if(!p)return '';
@@ -1884,15 +1894,16 @@ function openCaixa(){
   document.getElementById('sheet-title').textContent='Caixa';
   document.getElementById('sheet-body').innerHTML=
     '<div class="fin-box"><div class="fin-sub">Punt de partida · '+tlDate(f.date||'')+'</div>'
-    +'<div class="fin-fld"><span>Diners disponibles</span><b>'+fmtEur(f.cash)+'</b></div>'
-    +'<div class="fin-fld"><span>Reserves de la junta</span><b>'+fmtEur(f.res)+'</b></div>'
+    +'<div class="fin-fld fin-tot"><span>Total del club</span><b>'+fmtEur((+f.cash||0)+(+f.res||0))+'</b></div>'
+    +'<div class="fin-fld"><span><span class="fin-dot c"></span>Caixa (diners disponibles)</span><b>'+fmtEur(f.cash)+'</b></div>'
+    +'<div class="fin-fld"><span><span class="fin-dot j"></span>Junta (reserves)</span><b>'+fmtEur(f.res)+'</b></div>'
     +'<div class="fin-fld"><span>Balanç setmanal</span><b class="'+((+f.wk)<0?'neg':'pos')+'">'+((+f.wk)>0?'+':'')+fmtEur(f.wk)+'</b></div>'
     +'<button class="mini" style="margin-top:4px" onclick="editFin()">✎ Canvia les xifres</button></div>'
     +(htFinRowsHTML('fin-fld')?'<div class="fin-box"><div class="fin-sub">Detall de Hattrick · lectura del '+tlDate((state.ht||{}).d||'')+'</div>'+htFinRowsHTML('fin-fld')+'</div>':'')
-    +'<div class="fin-box"><div class="fin-sub">Caixa prevista</div>'+finChart(sim,a,b,120,marks)
-    +'<table class="fin-tb"><tr><th>Temp.</th><th>Inici</th><th>Moviments</th><th>Final</th><th>Reserves</th></tr>'
-    +rows.map(r=>{const m=r.F.buy+r.F.sale;return '<tr'+(r.F.min<0?' class="neg"':'')+'><td><b>'+r.s.temporada+'</b></td><td>'+finM(r.F.start)+'</td><td class="'+(m<0?'neg':m>0?'pos':'dimc')+'">'+((r.F.buy||r.F.sale)?finSigned(m):'—')+'</td><td>'+finM(r.F.end)+'</td><td>'+finM(r.F.res)+'</td></tr>';}).join('')
-    +'</table><div class="fin-note">'+(sim.cap>0?'El que passa del sostre de '+finM(sim.cap)+' va a reserves. ':'')+'Les vendes compten pel preu mig. El balanç setmanal futur és una estimació'+(((state.ht||{}).fx||[]).length?'; les setmanes amb partits de lliga ja coneguts compten la taquilla de casa o cap si jugues fora':'')+'.</div></div>'
+    +'<div class="fin-box"><div class="fin-sub">Diners previstos</div>'+finChart(sim,a,b,120,marks)+finLegend(sim.pts.some(p=>+p.res>0))
+    +'<table class="fin-tb"><tr><th>Temp.</th><th>Inici</th><th>Moviments</th><th>Final</th></tr>'
+    +rows.map(r=>{const m=r.F.buy+r.F.sale;return '<tr'+(r.F.min<0?' class="neg"':'')+'><td><b>'+r.s.temporada+'</b></td><td>'+finM(r.F.tot0)+finSplit(r.F.start,r.F.res0)+'</td><td class="'+(m<0?'neg':m>0?'pos':'dimc')+'">'+((r.F.buy||r.F.sale)?finSigned(m):'—')+'</td><td><b>'+finM(r.F.tot1)+'</b>'+finSplit(r.F.end,r.F.res)+'</td></tr>';}).join('')
+    +'</table><div class="fin-note">'+'Inici i final = total del club (caixa + junta). '+(sim.cap>0?'Quan la caixa passa del sostre de '+finM(sim.cap)+', l\'excés va a la junta. ':'')+'Les vendes compten pel preu mig. El balanç setmanal futur és una estimació'+(((state.ht||{}).fx||[]).length?'; les setmanes amb partits de lliga ja coneguts compten la taquilla de casa o cap si jugues fora':'')+'.</div></div>'
     +(bad.length?'<div class="fin-warn">⚠ '+bad.map(e=>esc(itemTitle(e.x))+' ('+tlDate(e.x.date)+') deixa la caixa a '+finM(sim.after[e.x.id].c)).join('<br>⚠ ')+'</div>'
       :(minP.c<0?'<div class="fin-warn">⚠ La caixa baixa fins a '+finM(minP.c)+' cap al '+_fmt(minP.t)+'.</div>':''));
   sheetSave=null;document.querySelector('.sheet-actions .save').style.display='none';
