@@ -677,7 +677,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-44</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-45</span></div>
     <div class="top-btns"><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -1318,6 +1318,14 @@ function seasonTrainCode(s){
   if(/anotaci|definici|scoring|golej/.test(t))return 'sco';
   if(/pilota aturada|pilotes aturades|set piece/.test(t))return 'setp';
   return '';}
+// v11-45 · Què entrenarà de veritat un fitxatge previst, segons la casella on el tens a l'alineació de la fase
+function buyTrainTxt(x){if(!x||x.done)return x&&x.entrenarem||'';
+  if(!x.srcPlayer&&!x.srcSlot)return x.entrenarem||'';
+  const phs=(state.timeline||[]).filter(t=>t.kind==='train'&&t.lineups&&(!x.srcPhase||t.id===x.srcPhase));let best=0,code='';
+  phs.forEach(ph=>{['lliga','copa'].forEach(m=>{const lu=ph.lineups[m];if(!lu||!lu.slots)return;
+    BOARD.forEach(a=>{const d=lu.slots[a[0]];const hit=x.srcPlayer?(d&&d.playerId===x.srcPlayer):(a[0]===x.srcSlot&&m===x.srcMatch);
+      if(hit){const p=slotPct(a[1],ph.trainType);if(p>best){best=p;code=ph.trainType;}}});});});
+  return best?(TRAIN_LABEL[code]||'')+(best<100?' (50%)':''):'';}
 function slotPct(role,code){const tbl=TRAIN[code];if(!tbl)return 0;return tbl[roleGroup(role)]||0;}
 function slotColorClass(pct,compete){ if(pct===100)return 'c100'; if(pct===50)return 'c50'; return 'cgrey'; }
 function openPitch(id){pitKind='season';pitCurrent=id;pitMatch='lliga';pitSwap=false;pitSwapSel=null;const s=state.seasons.find(x=>x.id===id);ensureLineups(s);
@@ -1700,7 +1708,7 @@ function tradeCardHTML0(x,seasonId){
   const reqs=(x.reqsText||'').split('\n').map(s=>s.trim()).filter(Boolean);
   const bst=x.done?'done':'plan',bchip=x.done?'<span class="stc done">✅ Fitxat</span>'+(x.ht?'<span class="stc plan">sense previsió</span>':(x.boughtId?'<span class="auto-tag">lligat amb el pla</span>':'')):'<span class="stc plan">💭 Previst</span>';
   if(x.done&&x.ht)return `<div class="lp-trade buy st-done"><div class="lp-ph-h"><span class="n">➕ Fitxat: ${esc(x.motiu||'')}</span><span class="d">${jornDateHTML(x.date,seasonId)}</span></div><div style="margin-top:6px">${bchip}</div><div class="tl-actions"><button class="mini" onclick="tlMenu('${x.id}')" title="Més accions">⋯</button></div></div>`;
-  return `<div class="lp-trade buy st-${bst}"><div class="lp-ph-h"><span class="n">➕ ${x.done?'Fitxat: '+esc(x.motiu||'')+' ':'Fitxar '}<span class="tl-poschip">${esc(x.pos||'?')}</span>${signName(x)?' <span class="auto-tag">'+esc(signName(x))+'</span>':(x.srcPhase?' <span class="auto-tag">auto</span>':'')}</span><span class="d">${jornDateHTML(x.date,seasonId)}</span></div><div style="margin-top:6px">${bchip}</div>${reqs.length?`<div class="tl-reqs" style="margin-top:8px">${reqs.map(r=>`<span class="tl-req">${esc(r)}</span>`).join('')}</div>`:''}${x.comment?`<div class="lp-mini">${esc(x.comment)}</div>`:''}${x.entrenarem?`<div class="lp-mini">Hi entrenarem: <b>${esc(x.entrenarem)}</b></div>`:''}${x.budgetMax?`<div class="lp-mini">Màxim: <b style="color:var(--t-amber)">${fmtEur(x.budgetMax)}</b></div>`:''}<div class="tl-actions"><button class="mini" onclick="editTimeline('${x.id}')">✎ Edita</button><button class="mini" onclick="tlMenu('${x.id}')" title="Més accions">⋯</button> ${bellHTML(x)}</div></div>`;
+  return `<div class="lp-trade buy st-${bst}"><div class="lp-ph-h"><span class="n">➕ ${x.done?'Fitxat: '+esc(x.motiu||'')+' ':'Fitxar '}<span class="tl-poschip">${esc(x.pos||'?')}</span>${signName(x)?' <span class="auto-tag">'+esc(signName(x))+'</span>':(x.srcPhase?' <span class="auto-tag">auto</span>':'')}</span><span class="d">${jornDateHTML(x.date,seasonId)}</span></div><div style="margin-top:6px">${bchip}</div>${reqs.length?`<div class="tl-reqs" style="margin-top:8px">${reqs.map(r=>`<span class="tl-req">${esc(r)}</span>`).join('')}</div>`:''}${x.comment?`<div class="lp-mini">${esc(x.comment)}</div>`:''}${buyTrainTxt(x)?`<div class="lp-mini">Hi entrenarem: <b>${esc(buyTrainTxt(x))}</b></div>`:''}${x.budgetMax?`<div class="lp-mini">Màxim: <b style="color:var(--t-amber)">${fmtEur(x.budgetMax)}</b></div>`:''}<div class="tl-actions"><button class="mini" onclick="editTimeline('${x.id}')">✎ Edita</button><button class="mini" onclick="tlMenu('${x.id}')" title="Més accions">⋯</button> ${bellHTML(x)}</div></div>`;
 }
 function noteCardHTML(x,seasonId){return `<div class="lp-note"><div class="lp-ph-h"><span class="n">📝 Nota</span><span class="d">${jornDateHTML(x.date,seasonId)}</span></div><div style="font-size:12.5px;margin-top:4px">${esc(x.text||'')}</div><div class="tl-actions"><button class="mini" onclick="editTimeline('${x.id}')">✎ Edita</button><button class="mini" onclick="tlMenu('${x.id}')" title="Més accions">⋯</button> ${bellHTML(x)}</div></div>`;}
 // v11-42 · Estat d'una venda: venut (fet) / en venda a Hattrick ara (en curs) / previst
@@ -2796,7 +2804,7 @@ function editPlanned(id,placeCtx){
       const date=club.jornada?jornToDate(club.jornada):club.date;
       const data={kind:'buy',pos:pl.pos,reqsText:signReqs(pl),motiu:pl.nom,comment:pl.nota||'',budgetMax:club.budgetMax,date:date,alert:+club.alert||0};
       if(it)Object.assign(it,data);
-      else state.timeline.push(Object.assign({id:uid(),entrenarem:ph?(TRAIN_LABEL[ph.trainType]||''):'',srcPlayer:pl.id},data));}
+      else state.timeline.push(Object.assign({id:uid(),entrenarem:ph?(TRAIN_LABEL[ph.trainType]||''):'',srcPlayer:pl.id},ph?{srcPhase:ph.id}:{},data));}
     await save();render();if(document.getElementById('pitchov').classList.contains('on'))renderPitch();
     if(withClub&&!it)setSyncStatus('Afegit «Fitxar '+(pl.pos||'')+'» al Club','ok');
   });
