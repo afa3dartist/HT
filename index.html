@@ -152,6 +152,9 @@
   .bchip .bl{font-size:10.5px;line-height:1.15;color:rgba(255,255,255,.9);margin-bottom:5px;white-space:nowrap}
   #pit-bench .bchip.bempty .circ{background:rgba(255,255,255,.12);border:2px dashed rgba(255,255,255,.55);box-shadow:none}
   #pit-bench .bchip.bsub.dragover .circ{box-shadow:0 0 0 3px #fff,0 0 14px rgba(255,255,255,.7)}
+  .sea-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:10px;font-size:11px;font-family:"Oswald";letter-spacing:.05em;text-transform:uppercase;background:rgba(127,127,127,.22);color:var(--dim);vertical-align:middle}
+  .sea-dim{opacity:.55;filter:grayscale(.7)}
+  .lp-dots i.past:not(.on){opacity:.4}
   .pit-starbtn{width:38px;height:38px;border-radius:50%;border:1px solid var(--brd);background:var(--panel2);color:var(--dim);font-size:19px;line-height:1;padding:0;cursor:pointer}
   .pit-starbtn.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
   .tok.stars.filled .circ{font-size:14px}
@@ -647,7 +650,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-40</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-41</span></div>
     <div class="top-btns"><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -1590,6 +1593,8 @@ function itemSeaIdx(x,seasons){const d=x.date?new Date(x.date+'T12:00:00'):null;
   for(let i=0;i<seasons.length;i++){const R=seaRange(seasons[i]);if(R&&d<R.start)return i;}
   return seasons.length-1;}
 function goSeason(i){liniaIdx=i;renderLinia();}
+// v11-41 · Temporada acabada: ja ha començat la següent (passada l'off-season)
+function seaDone(s){const R=seaRange(s);if(!R)return false;const t=new Date();t.setHours(12,0,0,0);return t>=R.end;}
 function setLiniaView(v){liniaView=v;renderLinia();}
 const TRAIN_COLOR={gk:'#e4ab3d',def:'#e4ab3d',pm:'#86c34a',wing:'#ab7ecb',pass:'#46b4cf',sco:'#d0665e',setp:'#c9a3d8'};
 function calEventChip(x){
@@ -1797,15 +1802,16 @@ function renderLinia(){
   const jl=L?(L.phase==='live'?'Jornada '+L.jornada+'/14 · en curs':L.phase==='upcoming'?'pendent':L.phase==='off'?'off-season':'acabada'):(s.estat||'');
   const items=(state.timeline||[]);const mine=items.filter(x=>itemSeaIdx(x,seasons)===liniaIdx);
   const ordered=mine.slice().sort(tlByOrd);
-  const dots=seasons.map((_,i)=>`<i class="${i===liniaIdx?'on':''}" onclick="goSeason(${i})"></i>`).join('');
+  const dots=seasons.map((q,i)=>`<i class="${i===liniaIdx?'on':''}${seaDone(q)?' past':''}" onclick="goSeason(${i})"></i>`).join('');
+  const done=seaDone(s);
   const isLast=liniaIdx===seasons.length-1;
   el.innerHTML=`
     <div class="lp-pager"><button class="lp-arrow" ${liniaIdx===0?'disabled':''} onclick="prevSeason()">‹</button>
-      <div class="lp-pt"><div class="t1">🗓️ T${s.temporada}${s.divisio?' · '+esc(s.divisio):''}</div><div class="t2">${esc(jl)}</div></div>
+      <div class="lp-pt"><div class="t1">🗓️ T${s.temporada}${s.divisio?' · '+esc(s.divisio):''}${done?'<span class="sea-badge">✓ Acabada</span>':''}</div><div class="t2">${esc(jl)}</div></div>
       <button class="lp-arrow" ${isLast?'disabled':''} onclick="nextSeason()">›</button></div>
     <div class="lp-dots">${dots}</div>
-    ${finSeasonCardHTML(s)}
-    <div class="lp-card">
+    ${done?'<div class="sea-dim">':''}${finSeasonCardHTML(s)}${done?'</div>':''}
+    <div class="lp-card${done?' sea-dim':''}">
       ${s.competicio?`<div class="lp-obj">🏆 ${esc(s.competicio)}</div>`:''}
       <div class="cal-toggle"><button class="${liniaView==='list'?'on':''}" onclick="setLiniaView('list')">Llista</button><button class="${liniaView==='cal'?'on':''}" onclick="setLiniaView('cal')">Calendari</button></div>
       ${liniaView==='cal'?renderSeasonCalendar(s):(ordered.length?ordered.map(function(x){return x.kind==='train'?phaseCardHTML(x,s.id):(x.kind==='note'?noteCardHTML(x,s.id):tradeCardHTML(x,s.id));}).join(''):'<div class="lp-empty">Cap element. Afegeix-ne amb + Element.</div>')}
