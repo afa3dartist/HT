@@ -284,7 +284,8 @@
   .lp-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
   .lp-arrow{width:40px;height:40px;border-radius:50%;border:1px solid var(--brd);background:var(--panel2);color:var(--ink);font-size:20px;line-height:1;cursor:pointer;flex:none}
   .lp-arrow:disabled{opacity:.3}
-  .lp-arrow.add{border-color:rgba(228,171,61,.6);color:var(--amber);font-size:24px}
+  .lp-arrow.add{border-color:rgba(228,171,61,.6);color:var(--amber);display:flex;align-items:center;justify-content:center;padding:0}
+  .lp-arrow.add svg{width:16px;height:16px;display:block}
   .lp-pt{text-align:center;min-width:0}.lp-pt .t1{font-family:"Oswald";font-weight:700;font-size:17px}.lp-pt .t2{font-size:11px;color:var(--dim);margin-top:1px}
   .lp-dots{display:flex;gap:5px;justify-content:center;margin-bottom:14px}
   .lp-dots i{width:7px;height:7px;border-radius:50%;background:var(--fill);cursor:pointer}
@@ -676,7 +677,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-42</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-43</span></div>
     <div class="top-btns"><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -1224,7 +1225,7 @@ function editPlayer(id){
   const o=id?state.players.find(x=>x.id===id):{id:uid(),nom:'',edat:'',tsi:0,esp:'',rol:'perif',home:'',nota:''};
   const rolOpts=[['build','Build (intocable)'],['caixa','Caixa (venda)'],['perif','Perifèric']];
   // v11-35: les dades dels jugadors venen de Hattrick; a ma nomes es decideix el rol i la nota
-  if(id&&o&&(o.htid||o.htSync)){openSheet('Rol i nota · '+(o.nom||''),[{k:'rol',lab:'Rol',type:'select',opts:rolOpts},{k:'nota',lab:'Nota',type:'textarea'}],{rol:o.rol||'perif',nota:o.nota||''},async(out)=>{o.rol=out.rol;o.nota=out.nota;await save();renderSquad();});return;}
+  if(id&&o&&(o.htid||o.htSync)){openSheet('Rol i nota · '+(o.nom||''),[{k:'rol',lab:'Rol',type:'select',opts:rolOpts},{k:'nota',lab:'Nota',type:'textarea'}],{rol:o.rol||'perif',nota:o.nota||''},async(out)=>{o.rol=out.rol;o.nota=out.nota;await save();render();if(document.getElementById('pitchov').classList.contains('on'))renderPitch();});return;}
   const base=[{k:'rol',lab:'Rol',type:'select',opts:rolOpts},{k:'nota',lab:'Nota',type:'textarea'},{k:'home',lab:'De la casa (juvenil)',type:'select',opts:[['','No'],['1','Sí']]}];
   const ht=[
     {k:'paste',lab:'Enganxa el portaretalls de Hattrick (omple skills)',type:'paste'},
@@ -1872,7 +1873,7 @@ function renderLinia(){
   el.innerHTML=`
     <div class="lp-pager"><button class="lp-arrow" ${liniaIdx===0?'disabled':''} onclick="prevSeason()">‹</button>
       <div class="lp-pt"><div class="t1">🗓️ T${s.temporada}${s.divisio?' · '+esc(s.divisio):''}${done?'<span class="sea-badge">✓ Acabada</span>':''}</div><div class="t2">${esc(jl)}</div></div>
-      ${isLast?`<button class="lp-arrow add" onclick="defineNextSeason()" title="Nova temporada" aria-label="Nova temporada">＋</button>`:`<button class="lp-arrow" onclick="nextSeason()">›</button>`}</div>
+      ${isLast?`<button class="lp-arrow add" onclick="defineNextSeason()" title="Nova temporada" aria-label="Nova temporada"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button>`:`<button class="lp-arrow" onclick="nextSeason()">›</button>`}</div>
     <div class="lp-dots">${dots}</div>
     ${done?'<div class="sea-dim">':''}${finSeasonCardHTML(s)}${done?'</div>':''}
     <div class="lp-card${done?' sea-dim':''}">
