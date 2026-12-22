@@ -122,7 +122,7 @@
   .pit-forms button{background:var(--panel2);border:1px solid var(--brd);color:var(--dim);border-radius:20px;padding:6px 12px;font-family:"Sora";font-size:12px;cursor:pointer}
   .pit-forms button.on{background:color-mix(in srgb,var(--acc) 22%,transparent);border-color:var(--acc);color:var(--ink)}
   .pitch-mini{position:relative;width:100%;max-width:430px;margin:0 auto;aspect-ratio:5/7;border-radius:12px;overflow:hidden;background:repeating-linear-gradient(0deg,#12503a 0 9.09%,#0f4634 9.09% 18.18%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)}
-  .pitch-mini svg{position:absolute;inset:0;width:100%;height:100%}
+  .pitch-mini svg:not(.ei){position:absolute;inset:0;width:100%;height:100%}
   .tok{position:absolute;transform:translate(-50%,-50%);width:clamp(50px,15vw,64px);cursor:pointer;text-align:center;z-index:2}
   .tok .circ{width:34px;height:34px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;font-family:"Sora";font-weight:600;font-size:10.5px;border:2px solid rgba(255,255,255,.5);position:relative;color:#eef}
   .tok .nm{font-size:10px;margin-top:3px;line-height:1.1;color:#eef;text-shadow:0 1px 2px rgba(0,0,0,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -200,6 +200,9 @@
   .pl.money{border-color:rgba(228,171,61,.5);background:rgba(228,171,61,.08)}
   .pl .nm.money{color:var(--t-amber)}
   .tpc.money{display:inline-flex;align-items:center;gap:5px;background:color-mix(in srgb,var(--amber) 20%,transparent);border-color:color-mix(in srgb,var(--amber) 60%,transparent);color:var(--t-amber)}
+  .inj-tok,.inj-key{width:15px;height:15px;border-radius:50%;background:linear-gradient(#d92d20,#d92d20) center/9px 3px no-repeat,linear-gradient(#d92d20,#d92d20) center/3px 9px no-repeat,#fff;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+  .tok .inj-tok{position:absolute;bottom:-4px;right:-5px}
+  .inj-key{display:inline-block;width:12px;height:12px;vertical-align:-2px;background-size:7px 3px,3px 7px,auto}
   .tok .coin-tok{position:absolute;top:-7px;left:-9px}
   .pit-summary{margin-top:16px;display:grid;gap:8px}
   .sm-row{font-size:12.5px;line-height:1.5}
@@ -392,7 +395,7 @@
   .curve-legend .lg{display:flex;align-items:center;gap:5px;font-family:"Sora";font-weight:600;font-size:11.5px}
   .curve-legend .dot{width:11px;height:3px;border-radius:2px}
   .curve-wrap{position:relative;height:170px;margin-left:22px;border-left:1px solid var(--brd);border-bottom:1px solid var(--brd)}
-  .curve-wrap svg{position:absolute;inset:0;width:100%;height:100%}
+  .curve-wrap svg:not(.ei){position:absolute;inset:0;width:100%;height:100%}
   .curve-wrap .cy{position:absolute;left:-20px;font-size:9px;color:var(--dim);transform:translateY(-50%)}
   .curve-x{display:flex;justify-content:space-between;margin:6px 0 0 22px;font-size:9px;color:var(--dim)}
   .curve-note{font-size:10.5px;color:var(--dim);margin-top:8px;line-height:1.4}
@@ -550,7 +553,7 @@
   .pitsheet .pit-close{border:none;border-radius:50%}
   .pitsheet .pit-count{border:none;padding:5px 2px;font-size:16px}
   .pitsheet .pitch-mini{border-radius:20px;background:repeating-linear-gradient(0deg,#2e9a5d 0 9.09%,#2a9057 9.09% 18.18%);box-shadow:none}
-  .pitsheet .pitch-mini svg{stroke:rgba(255,255,255,.6)}
+  .pitsheet .pitch-mini svg:not(.ei){stroke:rgba(255,255,255,.6)}
   .pitsheet .tok{width:24%}
   .pitsheet .tok .circ{width:42px;height:42px;font-size:12.5px;font-weight:700;border:none;background:#fff;color:#14201a;box-shadow:0 3px 8px rgba(0,0,0,.3)}
   .pitsheet .tok.c100 .circ{background:#c8f55a}
@@ -723,7 +726,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-49</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-50</span></div>
     <div class="top-btns"><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -773,7 +776,7 @@
   <div class="pit-forms" id="pit-forms"></div>
   <div class="pitch-mini" id="pitch-mini"></div>
   <div class="pit-bench" id="pit-bench"></div>
-  <div class="pit-legend">🟢 100% · 🔵 50% · ⚪ no entrena · ⚫ a fitxar<br>Mantén premut un jugador i arrossega’l per canviar-lo de posició</div>
+  <div class="pit-legend">🟢 100% · 🔵 50% · ⚪ no entrena · ⚫ a fitxar · <span class="inj-key"></span> lesionat<br>Mantén premut un jugador i arrossega’l per canviar-lo de posició</div>
   <div class="pit-rate" id="pit-rate"></div>
   <div class="pit-summary" id="pit-summary"></div>
 </div></div>
@@ -1426,15 +1429,15 @@ function renderPitch(){const s=curOwner();const lu=ensureLineups(s)[pitMatch];co
     else if(d&&d.playerId){const pl=state.players.find(pp=>pp.id===d.playerId);cls+=' filled'+((pl&&pl.planned)?' sign':'');nm=pl?pl.nom:'?';money=!!(pl&&pl.rol==='caixa');homep=!!(pl&&pl.home);pid=pl?pl.id:'';}
     else {cls+=' empty';}
     const badge=pct===100?'<span class="pb p100">100</span>':pct===50?'<span class="pb p50">50</span>':'';
-    const _pi=pid&&state.players.find(pp=>pp.id===pid),_ie=_pi&&htInjuryEnd(_pi),inj=!!(_ie&&_ie>new Date());if(inj)nm='🩹 '+nm;
+    const _pi=pid&&state.players.find(pp=>pp.id===pid),_ie=_pi&&htInjuryEnd(_pi),inj=!!(_ie&&_ie>new Date());const hurt=inj?'<span class="inj-tok" title="Lesionat"></span>':'';
     const coin=money?'<span class="coin sm coin-tok">$</span>':'';
     const heart=homep?'<span class="heart-tok">♥</span>':'';
     if(pitSwap&&pitSwapSel===sid)cls+=' swapsel';
     let sb='';if(rto.stars&&RT&&RT.stars[sid]!=null){inner=rtFmt(RT.stars[sid]);cls+=' stars';sb='<span class="sb">★</span>';}
     const oc=`tokTap('${sid}','${statSeason}')`;
-    html+=`<div class="${cls}" data-sid="${sid}" style="left:${x}%;top:${y}%" onclick="${oc}"><div class="circ">${inner}${sb}${badge}${coin}${heart}</div>${nm?`<div class="nm">${esc(nm)}</div>`:''}</div>`;});
+    html+=`<div class="${cls}" data-sid="${sid}" style="left:${x}%;top:${y}%" onclick="${oc}"><div class="circ">${inner}${sb}${badge}${coin}${heart}${hurt}</div>${nm?`<div class="nm">${esc(nm)}</div>`:''}</div>`;});
   document.getElementById('pitch-mini').innerHTML=html;{const sbt=document.getElementById('pit-starbtn');if(sbt)sbt.classList.toggle('on',!!rto.stars);}try{renderPitRate(RT,rto);}catch(e){}
-  const lg=document.querySelector('.pit-legend');if(lg)lg.innerHTML=pitSwap?'⇄ Mode intercanvi: toca un jugador i després la casella destí (o buida)':'🟢 100% · 🔵 50% · ⚪ no entrena · ⚫ a fitxar<br>Mantén premut un jugador i arrossega’l per canviar-lo de posició';renderBench();
+  const lg=document.querySelector('.pit-legend');if(lg)lg.innerHTML=pitSwap?'⇄ Mode intercanvi: toca un jugador i després la casella destí (o buida)':'🟢 100% · 🔵 50% · ⚪ no entrena · ⚫ a fitxar · <span class="inj-key"></span> lesionat<br>Mantén premut un jugador i arrossega’l per canviar-lo de posició';renderBench();
   renderPitSummary();}
 
 /* ===== v11-36 · Notes previstes de l'alineació (model «Schum» de Hattrick Organizer) ===== */
