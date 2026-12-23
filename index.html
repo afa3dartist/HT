@@ -685,6 +685,8 @@
   header.top{border:0;border-radius:0 0 26px 26px;padding-bottom:16px;backdrop-filter:none;color:#fff;
     background:repeating-linear-gradient(90deg,#0b4a31 0 48px,#0e543a 48px 96px)}
   .top .brand{font-size:19px;color:#fff;font-weight:800}
+  header.top .top-btns{display:flex;gap:9px}
+  #ht-go.wait{animation:htgo 1.1s ease-in-out infinite alternate}@keyframes htgo{to{opacity:.35}}
   .brand-v{font-size:11px;color:#a8d5bd;font-weight:500}
   header.top .sync-btn{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:50%}
   header.top .sync-btn.on{color:#d9ff8f;background:rgba(217,255,143,.18)}
@@ -726,8 +728,8 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-52</span></div>
-    <div class="top-btns"><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-53</span></div>
+    <div class="top-btns"><button class="sync-btn" id="ht-go" onclick="htGo()" title="Actualitza des de Hattrick" aria-label="Actualitza des de Hattrick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/></svg></button><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
 </header>
@@ -979,7 +981,7 @@ function openAuto(){
     +'<div class="toc-step"><b>4.</b> Obre aquest enllaç a Safari i toca la icona de Userscripts → Install: <a class="toc-link" href="'+esc(us)+'" target="_blank">ht-roadmap.user.js</a></div>'
     +'<div class="toc-step"><b>5.</b> Obre Hattrick a Safari: a baix a l\'esquerra surt «🔑 toca per posar la clau». Enganxa-hi la mateixa clau.</div>'
     +'<div class="pk-h avail">Fer-lo servir</div>'
-    +'<div class="toc-step">Obre Hattrick a Safari. Quan surti «✅ dades enviades», obre aquesta app. El punt ⚡ de baix a l\'esquerra força una lectura. <button class="mini" onclick="openHtPlayers()">↗ Obre Hattrick</button></div>'
+    +'<div class="toc-step">Toca el llamp ⚡ de dalt de l\'app: s\'obre Hattrick a Safari i la lectura comença sola (si et demana la contrasenya, comença quan hi has entrat). Quan surti «✅», torna a l\'app. <button class="mini" onclick="htGo()">↗ Obre Hattrick</button></div>'
     +'<div class="toc-note">Dins l\'app oficial de Hattrick no funciona (l\'iPhone no hi deixa actuar les extensions): ha de ser a Safari.</div>';
   sheetSave=null;document.querySelector('.sheet-actions .save').style.display='none';
   document.getElementById('ov').classList.add('on');}
@@ -2655,11 +2657,24 @@ const HT_STALE_DAYS=7;
 const HT_PLAYERS_URL='https://www.hattrick.org/Club/Players/';
 function htDaysSince(){const last=state&&state.chpp&&state.chpp.last;if(!last)return null;const a=new Date(last);a.setHours(0,0,0,0);const b=new Date();b.setHours(0,0,0,0);return Math.round((b-a)/864e5);}
 function openHtPlayers(){window.open(HT_PLAYERS_URL,'_blank');}
+// v11-53 · Llamp de la capçalera: Hattrick al Safari amb «#ht-llegeix» (el programa 1.4 llegeix sense esperar, o just després d'entrar-hi). En tornar, es recullen les dades.
+let _htGo=0;
+function htGo(){if(!syncEnabled()){openAuto();return;}
+  _htGo=Date.now();const u=HT_PLAYERS_URL+'#ht-llegeix';
+  if(navigator.standalone===true){let left=false;const f=()=>{left=true;};document.addEventListener('visibilitychange',f,{once:true});window.addEventListener('blur',f,{once:true});
+    location.href=u.replace(/^https:/,'x-safari-https:'); // des de la icona de l'iPhone: el Safari de debò (el visor intern no té el programa)
+    setTimeout(()=>{if(!left&&!document.hidden)openMenu('No s\'ha obert el Safari?',[{ic:'🔗',lab:'Obre Hattrick d\'una altra manera',sub:'Si no surt l\'etiqueta verda, obre\'l tu al Safari',fn:()=>window.open(u,'_blank')}]);},2500);}
+  else window.open(u,'_blank');}
+async function htGoBack(){if(!_htGo||document.hidden)return;const t0=_htGo;_htGo=0;if(Date.now()-t0>45*60000||Date.now()-t0<1500){if(Date.now()-t0<1500)_htGo=t0;return;}
+  const b=document.getElementById('ht-go');if(b)b.classList.add('wait');
+  try{for(let i=0;i<4;i++){if(+state._tocT>=t0)break;if(i)await new Promise(r=>setTimeout(r,2500));if(document.hidden){_htGo=t0;break;}await ghPullToc(true);}}
+  finally{if(b)b.classList.remove('wait');}}
+document.addEventListener('visibilitychange',htGoBack);window.addEventListener('focus',htGoBack);
 function htReminderHTML(){const age=htDaysSince();if(age!==null&&age<htStaleDays())return '';if(htSnoozed()||htStaleDays()===Infinity)return '';
   const txt=age===null?'Encara no has llegit les dades de Hattrick':'Fa '+age+' dies de l\'última lectura de Hattrick';
   return `<div class="avw" data-id="htrem"><button class="av-trash snz" onclick="snoozeHt()" title="Posposa 3 dies">💤</button><div class="av" style="border-color:rgba(228,171,61,.55)"><div class="avd"><div class="n">⏰</div><div class="m">${age===null?'':age+' d'}</div></div>
     <div class="avt"><div class="n">${esc(txt)}</div><div class="s">${syncEnabled()?'Obre Hattrick a Safari: s\'actualitza sol':'Prepara la lectura automàtica a Dades'}</div></div>
-    <div class="avbtns"><button class="mini" onclick="openHtPlayers()">↗ HT</button><button class="mini gc" onclick="ghCheck()">↻ Comprova</button></div></div></div>`;}
+    <div class="avbtns"><button class="mini" onclick="htGo()">↗ HT</button><button class="mini gc" onclick="ghCheck()">↻ Comprova</button></div></div></div>`;}
 function chppReturn(){const q=new URLSearchParams(location.search);const r=q.get('chpp');if(!r)return;
   q.delete('chpp');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
   if(r==='ok'){chppConnected=true;setSyncStatus('Hattrick connectat ✓','ok');chppSync();}

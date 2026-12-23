@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HT Roadmap
 // @description  Quan obres Hattrick a Safari, llegeix les teves dades (nomes lectura, no canvia res a Hattrick) i les desa al teu repositori privat de GitHub, perque l'app HT Roadmap les rebi sola.
-// @version      1.3
+// @version      1.4
 // @match        *://*.hattrick.org/*
 // @run-at       document-end
 // @grant        GM.getValue
@@ -18,6 +18,7 @@
   var REPO = 'afa3dartist/ht-dades';            // repositori privat on es desen les dades
   var FILE = 'toc.json';
   var EVERY = 6 * 3600 * 1000;      // com a molt una lectura cada 6 hores
+  var WANT = 15 * 60 * 1000;        // v1.4: el llamp de l'app demana una lectura; val durant 15 minuts (temps d'entrar-hi amb contrasenya)
   var RETRY = 15 * 60 * 1000;       // si falla, no es torna a provar fins al cap de 15 minuts
   var API = 'https://api.github.com/repos/' + REPO + '/contents/' + FILE;
 
@@ -143,29 +144,38 @@
   var busy = false;
   async function run(force) {
     if (busy) return; busy = true;
-    var step = '';
+    var step = '', want = false;
     try {
       if (!G) { show('\u26a0 HT Roadmap: l\'extensi\u00f3 no deixa desar la clau', '#a33'); return; }
       var tok = await getV('tok', '');
       if (!tok) { show('\ud83d\udd11 HT Roadmap: toca per posar la clau', '#b8791a', askKey); return; }
       var now = Date.now(), last = +(await getV('last', 0)) || 0, fail = +(await getV('fail', 0)) || 0;
+      want = now - (+(await getV('want', 0)) || 0) < WANT; if (want) force = true;
       if (!force && (now - last < EVERY || now - fail < RETRY)) { idle(); return; }
       show('\u23f3 HT Roadmap: llegint Hattrick\u2026');
       step = 'llegint';
       var o = await readHt();
+      if (!o && want) { show('\ud83d\udd11 Entra a Hattrick i les dades es llegiran soles', '#b8791a'); return; }
       if (!o) { await setV('fail', Date.now() - RETRY + 2 * 60 * 1000); idle(); return; }   // sense sessio iniciada: no es fa res (es torna a mirar al cap de 2 min)
       show('\u23f3 HT Roadmap: desant\u2026');
       step = 'preparant';
       var d = await pack(o);
       step = 'desant';
       await send(tok, { v: 1, t: o.t, d: d });
-      await setV('last', Date.now()); await setV('fail', 0);
-      show('\u2705 HT Roadmap: dades enviades', '#1e7c4a', null, 5000);
+      await setV('last', Date.now()); await setV('fail', 0); await setV('want', 0);
+      if (want) show('\u2705 Dades enviades \u00b7 ja pots tornar a l\'app', '#1e7c4a', null, 60000);
+      else show('\u2705 HT Roadmap: dades enviades', '#1e7c4a', null, 5000);
     } catch (e) {
-      await setV('fail', Date.now());
+      await setV('fail', Date.now()); await setV('want', 0);
       if (e && e.status === 401) show('\ud83d\udd11 HT Roadmap: ' + e.message + ' \u00b7 toca per canviar-la', '#a33', askKey);
       else show('\u26a0 HT Roadmap: ' + (step ? '[' + step + '] ' : '') + (e && e.message || e) + ' \u00b7 toca per tornar-ho a provar', '#a33', function () { run(true); });
     } finally { busy = false; }
   }
-  run(false);
+  (async function () {
+    if (/ht-llegeix/.test(location.hash)) {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      await setV('want', Date.now());
+    }
+    run(false);
+  })();
 })();
