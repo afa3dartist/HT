@@ -729,7 +729,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-54</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-55</span></div>
     <div class="top-btns"><button class="sync-btn" id="ht-go" onclick="htGo()" title="Actualitza des de Hattrick" aria-label="Actualitza des de Hattrick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/></svg></button><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -1704,7 +1704,7 @@ function avisosHTML(){
       <div class="avbtns"><button class="mini gc" onclick="calGCal('${esc(desc).replace(/'/g,"")}','${x.date}','')" title="Afegeix a Google Calendar">📆 Google</button><button class="mini ics" onclick="calICS('${esc(desc).replace(/'/g,"")}','${x.date}','',${+x.alert})" title="Baixa un fitxer de calendari (.ics)">📅 Fitxer</button></div></div></div>`;
   }).join('')+'<div class="av-hint">Llisca un avís cap a l’esquerra per treure’l</div>';
 }
-function renderAvisosTab(){const el=document.getElementById('avisos-list');if(!el)return;const r=htChecksHTML()+htReminderHTML();let h=avisosHTML();if(r&&/class="empty"/.test(h))h='';el.innerHTML=r+h;updAvBadge();}
+function renderAvisosTab(){const el=document.getElementById('avisos-list');if(!el)return;const r=htChecksHTML()+htReminderHTML();let h=avisosHTML();if(r&&/class="empty"/.test(h))h='';el.innerHTML=r+h+icoCardHTML();updAvBadge();}
 
 let liniaIdx=-1, tlDefaultDate='', liniaView='list';
 function ordSeasons(){return state.seasons.filter(s=>s.temporada).sort((a,b)=>(+a.temporada)-(+b.temporada));}
@@ -2740,6 +2740,7 @@ function openSettings(){const age=htDaysSince();
   const it=[
     {ic:'🗂',lab:'Dades',sub:'Hattrick '+(age===null?'encara no llegit':(age===0?'llegit avui':(age===1?'llegit ahir':'llegit fa '+age+' dies')))+' · '+(syncEnabled()?'sincronitzat amb el núvol':'només en aquest aparell'),fn:openDades},
     {ic:'🌓',lab:'Aspecte',sub:themeNow()==='dark'?'Mode fosc · toca per passar a clar':'Mode clar · toca per passar a fosc',fn:toggleTheme},
+    icoMenu(),
     {ic:'↻',lab:"Actualitza l'app",sub:'Torna a carregar per agafar la versió nova',fn:hardRefresh}];
   if(chppReady())it.push({ic:'⚽',lab:'Connexió amb Hattrick (CHPP)',fn:openChppCfg});
   openMenu('Ajustos',it);}
@@ -2799,7 +2800,20 @@ function updAvBadge(){const el=document.getElementById('av-badge');if(!el)return
   let n=(state.timeline||[]).filter(x=>+x.alert>0&&x.date&&daysBefore(x.date,x.alert)<=now).length;
   if(htReminderHTML())n++;
   try{n+=htWeekIssues().filter(i=>i.k!=='nolu').length+htSaleIssues().filter(i=>!i.inPlan).length;}catch(e){}
-  el.textContent=n?String(n):'';}
+  el.textContent=n?String(n):'';icoBadge(n);}
+// v11-55: el mateix número a la icona de l'app. iOS només el pinta si s'han permès les notificacions, i només es posa al dia amb l'app oberta.
+function icoState(){if(!isIcon())return 'web';if(!('setAppBadge' in navigator)||!('Notification' in window))return 'no';return Notification.permission;}
+function isIcon(){return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;}
+function icoBadge(n){if(icoState()!=='granted')return;try{const p=n?navigator.setAppBadge(n):navigator.clearAppBadge();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
+async function icoAsk(){let r='';try{r=await Notification.requestPermission();}catch(e){}renderAvisosTab();
+  setSyncStatus(r==='granted'?'Boleta de la icona activada':'La boleta no s\'ha activat',r==='granted'?'ok':'err');}
+function icoCardHTML(){return icoState()==='default'?'<div class="fin-box" id="ico-card" style="margin-top:16px"><div class="fin-sub">🔴 Boleta a la icona</div><div class="dd-tx">Mostra el nombre d\'avisos a la icona de l\'app. L\'iPhone et demanarà permís per a les notificacions: digues que sí.</div><button class="dd-big" onclick="icoAsk()">Activa la boleta</button></div>':'';}
+function icoMenu(){const st=icoState();
+  const T={granted:'Activada · mostra el nombre d\'avisos',default:'Desactivada · toca per activar-la',denied:'Bloquejada · toca per veure com s\'arregla',no:'Aquest aparell no ho permet',web:'Només funciona obrint l\'app des de la icona'};
+  return {ic:'🔴',lab:'Boleta a la icona',sub:T[st],fn:()=>{if(st==='default')return icoAsk();
+    if(st==='denied')return openMenu('Boleta bloquejada',[{ic:'⚙',lab:'Obre Configuració › Notificacions › HT Roadmap',sub:'Activa «Permet les notificacions» i «Globus», i torna a obrir l\'app',fn:()=>{}}]);
+    setSyncStatus(T[st],st==='granted'?'ok':'err');}};}
+document.addEventListener('visibilitychange',()=>{if(!state)return;if(document.hidden)updAvBadge();else renderAvisosTab();});
 // Primera pujada prevista de cada habilitat que entrena (mateix model que projectPlayer)
 function nextUps(pl){
   // v11-31: la mateixa simulació que la projecció (abans era un càlcul a part)
