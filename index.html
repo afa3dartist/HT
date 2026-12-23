@@ -726,7 +726,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-50</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-51</span></div>
     <div class="top-btns"><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -2449,8 +2449,9 @@ function htFinAdj(x){const f=x&&x.fin;if(!f||!f.cur||!f.avg||(f.cur.c||[]).lengt
 /* ===== v11-35 · vendes i fitxatges reflectits sols ===== */
 function plOnSale(p){const x=(p&&p.htExtra)||{};return !!(x.venda&&x.venda!=='0'&&!/^no$/i.test(String(x.venda)));}
 // Els jugadors en venda a Hattrick entren al pla com a venda (import = oferta mes alta o preu de sortida, data = dia limit)
+function htNotListed(p){return !!(p.htExtra&&p.htExtra.venda!=null&&!plOnSale(p));}
 function htSyncSales(){const ht=state.ht;if(!ht||!ht.sale)return [];const ti=_iso(new Date()),out=[],on={};state.timeline=state.timeline||[];
-  ht.sale.forEach(s=>{const p=htByHtid(s[0]);if(!p)return;if(s[3]&&s[3]<ti)return;on[p.id]=1;const amt=+s[2]>0?+s[2]:(+s[1]||0);
+  ht.sale.forEach(s=>{const p=htByHtid(s[0]);if(!p||htNotListed(p))return;if(s[3]&&s[3]<ti)return;on[p.id]=1;const amt=+s[2]>0?+s[2]:(+s[1]||0);
     p.htExtra=p.htExtra||{};p.htExtra.venda=1;p.htSale={start:+s[1]||0,bid:+s[2]||0,end:s[3]||''};
     const had=state.timeline.some(i=>i.kind==='sale'&&i.playerId===p.id&&!i.sold);const x=saleItemFor(p);
     if(x&&!had)out.push(p.nom+': és la venda que tenies prevista («'+x.title+'»)');
@@ -2556,7 +2557,7 @@ function htWeekIssues(){const ht=state.ht;if(!ht||!ht.tr)return [];const out=[];
   if(noLu.length&&out.length)out.push({k:'nolu',t:'Encara no has posat l\'alineació del partit del '+noLu.map(m=>tlDate(m[1])).join(' i del ')+'.'});
   return out;}
 function htSaleIssues(){const ht=state.ht;if(!ht||!ht.sale)return [];const ti=_iso(new Date()),out=[];
-  ht.sale.forEach(s=>{if(s[3]&&s[3]<ti)return;const p=htByHtid(s[0]);if(!p)return;
+  ht.sale.forEach(s=>{if(s[3]&&s[3]<ti)return;const p=htByHtid(s[0]);if(!p||htNotListed(p))return;
     const inPlan=(state.timeline||[]).some(x=>x.kind==='sale'&&x.playerId===p.id);
     out.push({k:'sale',id:p.id,inPlan:inPlan,t:p.nom+': '+(+s[2]>0?'oferta de '+fmtEur(s[2]):'preu de sortida '+fmtEur(s[1]))+(s[3]?' · fins al '+tlDate(s[3]):'')+(inPlan?' · al pla':' · el pla no té aquesta venda')});});
   return out;}
