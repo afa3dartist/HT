@@ -1,12 +1,17 @@
 // v11-52 · Munta la fitxa animada d'un jugador que no té cards/<id>.js, amb les dades del seu avatar de Hattrick.
 // av = {L:[[peça,x,y]…], body:1-12, skin:'#rrggbb', neck, hoff:[x,y], tr:caràcter 0-5}. És la versió per al navegador de puppet.py (recolor + head).
 (function () {
-  const DIR = 'auto/', V = '?v=52', PADC = 30, HEAD_MULT = (240 / 220) / (240 / 256);
+  const DIR = 'auto/', V = '?v=52b', PADC = 30, HEAD_MULT = (240 / 220) / (240 / 256);
+  // els paquets es diuen .jpg perquè GitHub Pages no els comprimeixi (amb gzip els trossos HTTP Range surten malament); dins hi ha webp i JSON
+  const FULL = {}, good = (b, n) => { if (b.byteLength !== n) return false; const h = new Uint8Array(b, 0, 4); return h[0] === 0x7b || (h[0] === 0x52 && h[1] === 0x49 && h[2] === 0x46 && h[3] === 0x46); };
   async function range(f, off, len) {
     const r = await fetch(DIR + f + V, { headers: { Range: 'bytes=' + off + '-' + (off + len - 1) } });
     if (!r.ok) throw new Error(f + ' ' + r.status);
-    const b = await r.arrayBuffer();
-    return r.status === 206 && b.byteLength === len ? b : b.slice(off, off + len);
+    const b = await r.arrayBuffer(), p = r.status === 206 ? b : b.slice(off, off + len);
+    if (good(p, len)) return p;
+    // si algun servidor o navegador talla malament el tros, es baixa el fitxer sencer (un sol cop)
+    const all = await (FULL[f] = FULL[f] || fetch(DIR + f + V + 'f').then(q => q.arrayBuffer())), z = all.slice(off, off + len);
+    if (!good(z, len)) throw new Error(f + ' tros'); return z;
   }
   const img = blobUrl => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('imatge')); i.src = blobUrl; });
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; return [c, x]; };
