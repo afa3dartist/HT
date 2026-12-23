@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HT Roadmap
 // @description  Quan obres Hattrick a Safari, llegeix les teves dades (nomes lectura, no canvia res a Hattrick) i les desa al teu repositori privat de GitHub, perque l'app HT Roadmap les rebi sola.
-// @version      1.2
+// @version      1.3
 // @match        *://*.hattrick.org/*
 // @run-at       document-end
 // @grant        GM.getValue
@@ -90,17 +90,34 @@
     if(!tb)return null;
     const R=[[...tb.tHead.rows[0].cells].map(c=>c.title)];
     [...tb.tBodies[0].rows].forEach(r=>R.push([...r.cells].map((c,i)=>{const I=c.querySelector('i'),L=I&&I.getAttribute('data-injury-length');return i==0?(c.querySelector('img')||{}).title:i==2?c.getAttribute('data-fullname'):i==5?(I?I.title:''):i==6||i==9?(I?1:''):i==7?(L?(L==String.fromCharCode(8734)?999:L):''):i==8?c.getAttribute('data-sortvalue'):i==10?T(c).split(' ')[0]:i==12||i==13?T(c).replace(/[^0-9.]+/g,''):T(c)})));
-    const o={v:2,t:Date.now(),csv:R.map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(',')).join('\n')},x={};
+    const o={v:3,t:Date.now(),csv:R.map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(',')).join('\n')},x={};
     let f,s;
     try{f=await g('/Club/Finances/');const t=f.querySelector('[id=mainBody] table');s=await g('/Club/Finances/?reportType=-1');const a=s.querySelectorAll('[id$=ucSeasonSummary_litTotal]'),h=T(s.querySelector('[id=mainBody] h2,[id=mainBody] h3,[id=mainBody] h4')).match(/(\d+)\D*$/);o.fin={cash:N(t.rows[0].cells[1].textContent),res:N(t.rows[1].cells[1].textContent),wk:a[1]?N(a[1].textContent):null,wks:h?+h[1]:0}}catch(e){}
     try{const A=(d,id)=>[...d.querySelectorAll('[id$='+id+'_updRep4] td.right.financeItem')].map(c=>N(c.textContent)),W=k=>({i:A(f,'ctl0'+k+'_ucCurrentFinances_FinanceIncomes'),c:A(f,'ctl0'+k+'_ucCurrentFinances_FinanceCosts')});
     x.fin={cur:W(0),prev:W(1),avg:{i:A(s,'ctl01_ucSeasonSummary_FinanceIncomes'),c:A(s,'ctl01_ucSeasonSummary_FinanceCosts')},g:[...f.querySelectorAll('[id*=ucCurrentFinances_FinanceIncomes] .financeDetailsBox a[href*=matchID]')].map(a=>[N(a.getAttribute('href').match(/matchID=(\d+)/)[1]),N(T(a.closest('tr').cells[1]))])}}catch(e){}
     try{const a=await g('/Club/Stadium/'),r=[...a.querySelector('[id=mainBody] table').rows].map(r=>N(T(r.cells[1])));x.sta={cap:r[2],seats:r.slice(3,7),pot:r[7],maint:r[8]}}catch(e){}
     try{const m=await g('/Club/Matches/');x.fx=[...m.querySelectorAll('table.matches-list tr')].filter(r=>r.querySelector('td.date')).map(r=>{const a=r.querySelector('a[href*=matchID]'),i=r.querySelector('img.match-type-svg');return[D(T(r.cells[0])),i?(i.className.match(/match-type-(?!svg)([a-z-]+)/)||[])[1]||'':'',a&&a.innerHTML.trim().indexOf('<strong')==0?1:0,a?N(a.getAttribute('href').match(/matchID=(\d+)/)[1]):0,T(r.cells[3])?1:0]})}catch(e){}
-    try{const t=await g('/Club/Transfers/');x.sale=[...t.querySelectorAll('.club-transfer-table a[href*="Player.aspx?playerId="]')].map(a=>{const r=a.closest('tr'),n=r.nextElementSibling,b=r.querySelector('[id$=jsonHighestBid]'),h=r.querySelector('[id$=hidHighestBid]');return[N(a.getAttribute('href').match(/playerId=(\d+)/)[1]),b?N((T(b).match(/[\d ]+/)||[''])[0]):0,h?N(h.value):0,n?D(T(n)):'']})}catch(e){}
+    try{const t=await g('/Club/Transfers/');x.sale=[...t.querySelectorAll('.club-transfer-table a[href*="Player.aspx?playerId="]')].map(a=>{const r=a.closest('tr'),n=r.nextElementSibling,b=r.querySelector('[id$=jsonHighestBid]'),h=r.querySelector('[id$=hidHighestBid]');return[N(a.getAttribute('href').match(/playerId=(\d+)/)[1]),b?N((T(b).match(/[\d ]+/)||[''])[0]):0,h?Math.round(parseFloat(String(h.value).replace(',','.'))||0):0,n?D(T(n)):'']})}catch(e){}
     try{x.est={};for(const[k,n]of[['por',9],['def',3],['cre',8],['ext',5],['pas',7],['ano',4],['pa',2]]){try{const h=await F('/Club/Training/TeamEstimation.aspx?trainingType='+n),m=h.match(/trainingEstimation\s*=\s*(\{.*?\});/s),j=JSON.parse(m[1]);x.est[k]=j.players.filter(q=>q.skillLevel>0).map(q=>[q.playerId,q.skillLevel,q.weeksLeftPrimary,q.weeksLeftSecondary,q.hasPopped?1:0]);x.tr={type:j.trainingType,int:j.trainingLevel,sta:j.trainingLevelStamina,coach:j.trainerLevel,ass:j.assistantTrainerLevel}}catch(e){}}}catch(e){}
     try{const id=(p.documentElement.innerHTML.match(/\/Club\/\?TeamID=(\d+)/i)||[])[1],j=JSON.parse(await F('https://'+location.hostname.replace(/^www/,'m')+'/api/v1/team/trainingCurrent?teamId='+id+'&includeGlobalStats=false&includeTrainedPlayers=true'));
     x.wk={a:j.trainingPeriodStart.slice(0,10),b:j.trainingPeriodEnd.slice(0,10),as:j.assistantTrainerLevels,m:j.matches.map(m=>[m.matchId,m.matchDate.slice(0,10),m.matchType,m.homeTeamId==id?1:0,m.isPlayed?1:0,m.matchPlayers.map(q=>[q.playerId,q.positionId,q.minutesPlayed])])}}catch(e){}
+    // v1.3: avatar dels jugadors que encara no tenen dibuix a l'app (un sol cop per jugador; nomes llegeix la seva pagina)
+    try {
+      const FETS = new Set(['492542441','492890164','489875413','493875337','491954626','490155777','488396866','490337414','491083608','468754298','496752783','470750497','460104240','458398836','501946000','514096088','498639042','446932286','468754283','518612937','510251500','515397092','450399067','502546572','516105032','501290445','503282651','455948730','516758661','515015045','468754297','518318926','444175863']), ids = R.slice(1).map(r => String(r[3])).filter(i => /^\d+$/.test(i) && !FETS.has(i));
+      const old = JSON.parse(await getV('av', '{}') || '{}'), av = {};
+      for (const id of ids) {
+        if (old[id]) { av[id] = old[id]; continue; }
+        try {
+          const h = await F('/Club/Players/Player.aspx?playerId=' + id);
+          const m = h.match(/HT\.FullBodies\.init\((\[.*?\]),\s*"[^"]*",\s*"[^"]*",\s*"[^"]*",\s*(\d+),\s*"[^"]*",\s*\d+,\s*"([^"]*)",\s*(-?\d+),\s*(-?\d+),\s*(-?\d+)\)/);
+          const t = h.match(/lt=gentleness(?:&amp;|&)ll=(\d)/);
+          if (m) av[id] = { id: +id, L: JSON.parse(m[1]).map(l => [l.url.replace(/^.*\/Img\/Avatar\//, '').replace(/\.png.*$/, ''), l.x, l.y]), body: +m[2], skin: m[3], neck: +m[4], hoff: [+m[5], +m[6]], tr: t ? +t[1] : 2 };
+        } catch (e) {}
+        await new Promise(r => setTimeout(r, 250));
+      }
+      await setV('av', JSON.stringify(av));
+      x.av = Object.values(av);
+    } catch (e) {}
     o.x=x;
     return o;
   }

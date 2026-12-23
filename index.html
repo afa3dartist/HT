@@ -726,7 +726,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-51</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-52</span></div>
     <div class="top-btns"><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -1113,8 +1113,8 @@ function cardPL(p){const x=p.htExtra||{},n=v=>+v||0,has=v=>v!=null&&v!=='';
 function openCard(id){const list=cardOrder(),i=list.findIndex(p=>p.id===id);if(i<0){openStats(id);return;}CARD={i,list};cardShow(0);}
 function cardShow(dir){const p=CARD.list[CARD.i];let ov=document.getElementById('card-ov');
   if(!ov){ov=document.createElement('div');ov.id='card-ov';ov.style.cssText='position:fixed;inset:0;z-index:90;background:#0e1b16;overflow:hidden';document.body.appendChild(ov);}
-  const f=document.createElement('iframe');f.name=JSON.stringify({pl:cardPL(p),i:CARD.i,n:CARD.list.length});
-  f.src='fitxa.html?v=31#id='+(/^\d+$/.test(String(p.htid||''))?p.htid:'');
+  const f=document.createElement('iframe');f.name=JSON.stringify({pl:cardPL(p),i:CARD.i,n:CARD.list.length,av:p.htAv||null});
+  f.src='fitxa.html?v=52#id='+(/^\d+$/.test(String(p.htid||''))?p.htid:'');
   f.style.cssText='position:absolute;left:0;top:env(safe-area-inset-top,0px);width:100%;height:calc(100% - env(safe-area-inset-top,0px));border:0;background:#0e1b16;transition:transform .22s ease,opacity .22s ease';
   if(dir){f.style.transform='translateX('+(dir*46)+'px)';f.style.opacity='0';}
   const old=[...ov.querySelectorAll('iframe')];ov.appendChild(f);
@@ -2531,6 +2531,8 @@ function htTocExtra(o){const x=o&&o.x;
     (ht.fin.g||[]).forEach(g=>{const f=fx[g[0]];if(f&&f[1]==='league'&&f[2]&&+g[1]>best)best=+g[1];});
     ht.hl=best||prev.hl||null;}
   state.ht=ht;
+  // v11-52: avatar dels jugadors sense dibuix, perquè la fitxa animada es munti sola
+  (x.av||[]).forEach(a=>{const p=htByHtid(a&&a.id);if(p&&Array.isArray(a.L)&&a.L.length&&+a.body>0&&/^#[0-9a-f]{6}$/i.test(a.skin||'')&&+a.neck>0)p.htAv={L:a.L,body:+a.body,skin:a.skin,neck:+a.neck,hoff:a.hoff||[0,0],tr:+a.tr||0};});
   const sy=htSyncSales();
   // 3 · qui entrena aquesta setmana, comparat amb el pla
   const wi=htWeekIssues();
