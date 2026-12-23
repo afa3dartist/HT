@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HT Roadmap
 // @description  Quan obres Hattrick a Safari, llegeix les teves dades (nomes lectura, no canvia res a Hattrick) i les desa al teu repositori privat de GitHub, perque l'app HT Roadmap les rebi sola.
-// @version      1.5
+// @version      1.6
 // @match        *://*.hattrick.org/*
 // @run-at       document-end
 // @grant        GM.getValue
@@ -102,6 +102,14 @@
     try{x.est={};for(const[k,n]of[['por',9],['def',3],['cre',8],['ext',5],['pas',7],['ano',4],['pa',2]]){try{const h=await F('/Club/Training/TeamEstimation.aspx?trainingType='+n),m=h.match(/trainingEstimation\s*=\s*(\{.*?\});/s),j=JSON.parse(m[1]);x.est[k]=j.players.filter(q=>q.skillLevel>0).map(q=>[q.playerId,q.skillLevel,q.weeksLeftPrimary,q.weeksLeftSecondary,q.hasPopped?1:0]);x.tr={type:j.trainingType,int:j.trainingLevel,sta:j.trainingLevelStamina,coach:j.trainerLevel,ass:j.assistantTrainerLevel}}catch(e){}}}catch(e){}
     try{const id=(p.documentElement.innerHTML.match(/\/Club\/\?TeamID=(\d+)/i)||[])[1],j=JSON.parse(await F('https://'+location.hostname.replace(/^www/,'m')+'/api/v1/team/trainingCurrent?teamId='+id+'&includeGlobalStats=false&includeTrainedPlayers=true'));
     x.wk={a:j.trainingPeriodStart.slice(0,10),b:j.trainingPeriodEnd.slice(0,10),as:j.assistantTrainerLevels,m:j.matches.map(m=>[m.matchId,m.matchDate.slice(0,10),m.matchType,m.homeTeamId==id?1:0,m.isPlayed?1:0,m.matchPlayers.map(q=>[q.playerId,q.positionId,q.minutesPlayed])])}}catch(e){}
+    // v1.6: historial de traspassos (els 25 ultims): id, compra o venda, dia, preu i nom
+    try {
+      const id = (p.documentElement.innerHTML.match(/\/Club\/\?TeamID=(\d+)/i) || [])[1], t = await g('/Club/Transfers/transfersTeam.aspx?teamId=' + id);
+      x.ts = [...t.querySelectorAll('[id=mainBody] table tr')].map(r => {
+        const a = r.querySelector('a[href*="playerId=" i]'), k = (r.innerHTML.match(/transfer_(in|out)/i) || [])[1], d = r.innerHTML.match(/TransferDate=(\d{4}-\d{2}-\d{2})/i), c = r.querySelector('td.right');
+        return a && k && c ? [N(a.getAttribute('href').match(/playerId=(\d+)/i)[1]), k.toLowerCase(), d ? d[1] : D(T(r.cells[0])), Math.abs(N(T(c))), a.title || T(a)] : null;
+      }).filter(Boolean);
+    } catch (e) {}
     // v1.3: avatar dels jugadors que encara no tenen dibuix a l'app (un sol cop per jugador; nomes llegeix la seva pagina)
     try {
       const FETS = new Set(['492542441','492890164','489875413','493875337','491954626','490155777','488396866','490337414','491083608','468754298','496752783','470750497','460104240','458398836','501946000','514096088','498639042','446932286','468754283','518612937','510251500','515397092','450399067','502546572','516105032','501290445','503282651','455948730','516758661','515015045','468754297','518318926','444175863']), ids = R.slice(1).map(r => String(r[3])).filter(i => /^\d+$/.test(i) && !FETS.has(i));
