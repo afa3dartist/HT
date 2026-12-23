@@ -729,7 +729,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-55</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-56</span></div>
     <div class="top-btns"><button class="sync-btn" id="ht-go" onclick="htGo()" title="Actualitza des de Hattrick" aria-label="Actualitza des de Hattrick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/></svg></button><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -902,7 +902,7 @@ async function remoteGet(){const c=syncCfg();
   return {data:JSON.parse(txt)};}
 async function remotePut(st){const c=syncCfg();
   const put=()=>sbFetch(ghUrl(c,'estat.json'),{method:'PUT',headers:{...ghHeaders(c),'Content-Type':'application/json'},
-    body:JSON.stringify({message:'Estat de l\'app',content:b64enc(JSON.stringify(st)),...(_ghSha?{sha:_ghSha}:{})})});
+    body:JSON.stringify({message:'Estat de l\'app',content:b64enc(JSON.stringify({...st,_push:pushPlan()})),...(_ghSha?{sha:_ghSha}:{})})});
   let res=await put();
   if(res.status===409||res.status===422){await remoteGet();res=await put();}
   if(!res.ok)throw new Error(ghErr(res));
@@ -1704,7 +1704,7 @@ function avisosHTML(){
       <div class="avbtns"><button class="mini gc" onclick="calGCal('${esc(desc).replace(/'/g,"")}','${x.date}','')" title="Afegeix a Google Calendar">📆 Google</button><button class="mini ics" onclick="calICS('${esc(desc).replace(/'/g,"")}','${x.date}','',${+x.alert})" title="Baixa un fitxer de calendari (.ics)">📅 Fitxer</button></div></div></div>`;
   }).join('')+'<div class="av-hint">Llisca un avís cap a l’esquerra per treure’l</div>';
 }
-function renderAvisosTab(){const el=document.getElementById('avisos-list');if(!el)return;const r=htChecksHTML()+htReminderHTML();let h=avisosHTML();if(r&&/class="empty"/.test(h))h='';el.innerHTML=r+h+icoCardHTML();updAvBadge();}
+function renderAvisosTab(){const el=document.getElementById('avisos-list');if(!el)return;const r=htChecksHTML()+htReminderHTML();let h=avisosHTML();if(r&&/class="empty"/.test(h))h='';el.innerHTML=r+h;updAvBadge();}
 
 let liniaIdx=-1, tlDefaultDate='', liniaView='list';
 function ordSeasons(){return state.seasons.filter(s=>s.temporada).sort((a,b)=>(+a.temporada)-(+b.temporada));}
@@ -2740,6 +2740,7 @@ function openSettings(){const age=htDaysSince();
   const it=[
     {ic:'🗂',lab:'Dades',sub:'Hattrick '+(age===null?'encara no llegit':(age===0?'llegit avui':(age===1?'llegit ahir':'llegit fa '+age+' dies')))+' · '+(syncEnabled()?'sincronitzat amb el núvol':'només en aquest aparell'),fn:openDades},
     {ic:'🌓',lab:'Aspecte',sub:themeNow()==='dark'?'Mode fosc · toca per passar a clar':'Mode clar · toca per passar a fosc',fn:toggleTheme},
+    pushMenu(),
     icoMenu(),
     {ic:'↻',lab:"Actualitza l'app",sub:'Torna a carregar per agafar la versió nova',fn:hardRefresh}];
   if(chppReady())it.push({ic:'⚽',lab:'Connexió amb Hattrick (CHPP)',fn:openChppCfg});
@@ -2807,11 +2808,60 @@ function isIcon(){return navigator.standalone===true||matchMedia('(display-mode:
 function icoBadge(n){if(icoState()!=='granted')return;try{const p=n?navigator.setAppBadge(n):navigator.clearAppBadge();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
 async function icoAsk(){let r='';try{r=await Notification.requestPermission();}catch(e){}renderAvisosTab();
   setSyncStatus(r==='granted'?'Boleta de la icona activada':'La boleta no s\'ha activat',r==='granted'?'ok':'err');}
-function icoCardHTML(){return icoState()==='default'?'<div class="fin-box" id="ico-card" style="margin-top:16px"><div class="fin-sub">🔴 Boleta a la icona</div><div class="dd-tx">Mostra el nombre d\'avisos a la icona de l\'app. L\'iPhone et demanarà permís per a les notificacions: digues que sí.</div><button class="dd-big" onclick="icoAsk()">Activa la boleta</button></div>':'';}
+// v11-56 · Notificacions: l'app deixa a push.json l'aparell i les claus, i a estat.json (_push) què toca avisar i quin dia.
+// Un cop al dia el repositori privat (Actions, avisos/envia.mjs) les envia; en activar-les n'envia una de prova.
+function pushPlan(){let a=[],rem='',n=0;
+  try{a=(state.timeline||[]).filter(x=>+x.alert>0&&x.date).map(x=>[x.id,_iso(daysBefore(x.date,x.alert)),x.date,itemTitle(x)]);}catch(e){}
+  try{const l=state.chpp&&state.chpp.last,w=htStaleDays();if(l&&isFinite(w)){let d=_add(new Date(l),w);const z=Math.max(+(localStorage.getItem('ht_rem_snooze')||0),window._htSnz||0);if(z>+d)d=new Date(z);rem=_iso(d);}}catch(e){}
+  try{n=htWeekIssues().filter(i=>i.k!=='nolu').length+htSaleIssues().filter(i=>!i.inPlan).length;}catch(e){}
+  return {a,rem,n};}
+function pushLs(v){try{if(v===undefined)return JSON.parse(localStorage.getItem('ht_push')||'null');if(v)localStorage.setItem('ht_push',JSON.stringify(v));else localStorage.removeItem('ht_push');}catch(e){}return null;}
+function pushState(){if(!isIcon())return 'web';if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window))return 'no';
+  if(Notification.permission==='denied')return 'denied';if(!syncEnabled())return 'nogh';return pushLs()&&Notification.permission==='granted'?'on':'off';}
+const b64u=b=>btoa(String.fromCharCode.apply(null,new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+// Llegeix push.json, hi aplica fn i el desa (reintenta si un altre aparell l'ha canviat)
+async function pushFile(fn){const c=syncCfg();for(let i=0;i<3;i++){
+    const r=await sbFetch(ghUrl(c,'push.json'),{headers:ghHeaders(c),cache:'no-store'});let o=null,sha;
+    if(r.ok){const j=await r.json();sha=j.sha;o=JSON.parse(b64dec(j.content));}else if(r.status!==404)throw new Error(ghErr(r));
+    o=await fn(o);if(!o)return null;
+    const w=await sbFetch(ghUrl(c,'push.json'),{method:'PUT',headers:{...ghHeaders(c),'Content-Type':'application/json'},body:JSON.stringify({message:'Notificacions',content:b64enc(JSON.stringify(o)),...(sha?{sha}:{})})});
+    if(w.ok)return o;if(w.status!==409&&w.status!==422)throw new Error(ghErr(w));}
+  throw new Error('GitHub està ocupat, torna-ho a provar');}
+async function pushJoin(test){const me=pushLs()||{id:uid(),since:_iso(new Date())};
+  await navigator.serviceWorker.register('sw.js');const reg=await navigator.serviceWorker.ready;
+  await pushFile(async o=>{
+    if(!o||!o.vapid){const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);const j=await crypto.subtle.exportKey('jwk',k.privateKey);
+      o={vapid:{pub:b64u(await crypto.subtle.exportKey('raw',k.publicKey)),jwk:{kty:j.kty,crv:j.crv,x:j.x,y:j.y,d:j.d},sub:location.origin+location.pathname},subs:[]};}
+    let s=await reg.pushManager.getSubscription();
+    if(s&&me.pub!==o.vapid.pub){await s.unsubscribe();s=null;}
+    if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64u(o.vapid.pub)});
+    me.pub=o.vapid.pub;me.ep=s.endpoint;o.url=location.origin+location.pathname;
+    o.subs=(o.subs||[]).filter(x=>x.id!==me.id&&x.endpoint!==s.endpoint).concat({id:me.id,endpoint:s.endpoint,p256dh:b64u(s.getKey('p256dh')),auth:b64u(s.getKey('auth')),since:me.since,t:test?Date.now():0});
+    return o;});
+  pushLs(me);}
+async function pushOn(){let p='';try{p=await Notification.requestPermission();}catch(e){}
+  if(p!=='granted'){setSyncStatus('No s\'ha donat permís per a les notificacions','err');return;}
+  updAvBadge();setSyncStatus('Activant les notificacions…');
+  try{await pushSync();await pushJoin(true);setSyncStatus('Notificacions activades ✓ En un parell de minuts te n\'arribarà una de prova','ok');}
+  catch(e){setSyncStatus('Notificacions: '+(e&&e.message||e),'err');}}
+async function pushOff(){const me=pushLs();setSyncStatus('Desactivant…');
+  try{if(me)await pushFile(async o=>o&&{...o,subs:(o.subs||[]).filter(x=>x.id!==me.id)});
+    pushLs(null);const reg=await navigator.serviceWorker.getRegistration(),s=reg&&await reg.pushManager.getSubscription();if(s)await s.unsubscribe();
+    setSyncStatus('Notificacions desactivades','ok');}catch(e){setSyncStatus('Notificacions: '+(e&&e.message||e),'err');}}
+// En obrir l'app: si l'iPhone ha canviat o perdut la subscripció, es refà sola
+async function pushCheck(){if(pushState()!=='on')return;
+  try{const reg=await navigator.serviceWorker.getRegistration(),s=reg&&await reg.pushManager.getSubscription();if(!s||s.endpoint!==pushLs().ep)await pushJoin(false);}catch(e){}}
+function deniedMenu(){openMenu('Notificacions bloquejades',[{ic:'⚙',lab:'Obre Configuració › Notificacions › HT Roadmap',sub:'Activa «Permet les notificacions» i «Globus», i torna a obrir l\'app',fn:()=>{}}]);}
+function pushMenu(){const st=pushState();
+  const T={on:'Activades · un missatge al matí quan toca un avís',off:'Desactivades · toca per activar-les',denied:'Bloquejades · toca per veure com s\'arregla',nogh:'Cal tenir posada la clau de GitHub (Dades)',no:'Aquest aparell no ho permet',web:'Només funcionen obrint l\'app des de la icona'};
+  return {ic:'🔔',lab:'Notificacions',sub:T[st],fn:()=>{if(st==='off')return pushOn();if(st==='denied')return deniedMenu();if(st==='nogh')return openSync();
+    if(st==='on')return openMenu('Notificacions',[{ic:'↻',lab:'Envia\'n una de prova',sub:'Arriba en un parell de minuts',fn:pushOn},{ic:'✕',lab:'Desactiva-les',sub:'La boleta de la icona es manté',del:1,fn:pushOff}]);
+    setSyncStatus(T[st],'err');}};}
 function icoMenu(){const st=icoState();
-  const T={granted:'Activada · mostra el nombre d\'avisos',default:'Desactivada · toca per activar-la',denied:'Bloquejada · toca per veure com s\'arregla',no:'Aquest aparell no ho permet',web:'Només funciona obrint l\'app des de la icona'};
+  const T={granted:'Activada · mostra el nombre d\'avisos',default:'Desactivada · toca i digues que sí al permís de notificacions',denied:'Bloquejada · toca per veure com s\'arregla',no:'Aquest aparell no ho permet',web:'Només funciona obrint l\'app des de la icona'};
   return {ic:'🔴',lab:'Boleta a la icona',sub:T[st],fn:()=>{if(st==='default')return icoAsk();
-    if(st==='denied')return openMenu('Boleta bloquejada',[{ic:'⚙',lab:'Obre Configuració › Notificacions › HT Roadmap',sub:'Activa «Permet les notificacions» i «Globus», i torna a obrir l\'app',fn:()=>{}}]);
+    if(st==='denied')return deniedMenu();
     setSyncStatus(T[st],st==='granted'?'ok':'err');}};}
 document.addEventListener('visibilitychange',()=>{if(!state)return;if(document.hidden)updAvBadge();else renderAvisosTab();});
 // Primera pujada prevista de cada habilitat que entrena (mateix model que projectPlayer)
@@ -3249,7 +3299,7 @@ function selSimLog(pl,E){const S=E.S;
 
 (async()=>{await load();state.timeline=state.timeline||[];if(!state.coach||state.coach.a1===undefined)state.coach={trainer:5,a1:5,a2:5};render();renderSyncBtn();if(syncEnabled())await pullSync();
   if(autofillSeasonChain()){await save();render();}// v11-17: després del pull, perquè un aparell amb dades velles no les faci passar per noves
-  if(new URLSearchParams(location.search).get('chpp'))chppReturn();else chppStatus();await htTocReceive();await ghPullToc();})();
+  if(new URLSearchParams(location.search).get('chpp'))chppReturn();else chppStatus();await htTocReceive();await ghPullToc();await pushCheck();})();
 window.addEventListener('focus',()=>{if(syncEnabled())pullSync().then(()=>ghPullToc());});
 window.addEventListener('online',()=>{if(syncEnabled())pullSync().then(()=>ghPullToc());});
 </script>
