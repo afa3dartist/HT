@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HT Roadmap
 // @description  Quan obres Hattrick a Safari, llegeix les teves dades (nomes lectura, no canvia res a Hattrick) i les desa al teu repositori privat de GitHub, perque l'app HT Roadmap les rebi sola.
-// @version      1.4
+// @version      1.5
 // @match        *://*.hattrick.org/*
 // @run-at       document-end
 // @grant        GM.getValue
@@ -141,6 +141,47 @@
     run(true);
   }
 
+  // ---------- v1.5: entrar amb la contrasenya que omple l'iPhone ----------
+  // No llegeix ni desa mai la contrasenya: nomes mira si Safari ha marcat el camp com a omplert automaticament i llavors prem el boto d'entrar de Hattrick.
+  var watchT = null;
+  function filled(el) {
+    var s = [':autofill', ':-webkit-autofill'];
+    for (var i = 0; i < s.length; i++) { try { if (el.matches(s[i])) return true; } catch (e) {} }
+    return false;
+  }
+  function loginBox() {
+    var all = document.querySelectorAll('input[type=password]');
+    for (var i = 0; i < all.length; i++) {
+      var p = all[i]; if (!p.offsetParent) continue;
+      for (var b = p.parentElement; b && b !== document.body; b = b.parentElement) {
+        var u = b.querySelector('input[autocomplete=username]'), go = b.querySelector('input[id$=butLogin],button[type=submit].primary-button');
+        if (u && go) return { u: u, p: p, go: go };
+      }
+    }
+    return null;
+  }
+  async function loginHelp() {
+    var w = +(await getV('want', 0)) || 0, tried = (+(await getV('tried', 0)) || 0) === w, end = w + WANT, since = 0;
+    var L = loginBox();
+    if (!L) { show('\ud83d\udd11 Entra a Hattrick i les dades es llegiran soles', '#b8791a'); return; }
+    show(tried ? '\ud83d\udd11 No s\'ha pogut entrar: fes-ho tu i les dades es llegiran soles' : '\ud83d\udd11 Toca aqu\u00ed per entrar amb la cara', '#b8791a', function () {
+      var l = loginBox(); if (l) { l.u.scrollIntoView({ block: 'center' }); l.u.focus(); }
+    });
+    if (tried) return;          // un sol intent per cada llamp: si la contrasenya no es bona, no s'insisteix
+    clearInterval(watchT);
+    watchT = setInterval(async function () {
+      if (Date.now() > end) { clearInterval(watchT); return; }
+      var l = loginBox();
+      if (!l || !l.u.value || !filled(l.p)) { since = 0; return; }
+      if (!since) { since = Date.now(); return; }
+      if (Date.now() - since < 500) return;
+      clearInterval(watchT);
+      await setV('tried', w);
+      show('\u23f3 HT Roadmap: entrant a Hattrick\u2026');
+      l.go.click();
+    }, 250);
+  }
+
   var busy = false;
   async function run(force) {
     if (busy) return; busy = true;
@@ -155,7 +196,7 @@
       show('\u23f3 HT Roadmap: llegint Hattrick\u2026');
       step = 'llegint';
       var o = await readHt();
-      if (!o && want) { show('\ud83d\udd11 Entra a Hattrick i les dades es llegiran soles', '#b8791a'); return; }
+      if (!o && want) { await loginHelp(); return; }
       if (!o) { await setV('fail', Date.now() - RETRY + 2 * 60 * 1000); idle(); return; }   // sense sessio iniciada: no es fa res (es torna a mirar al cap de 2 min)
       show('\u23f3 HT Roadmap: desant\u2026');
       step = 'preparant';
