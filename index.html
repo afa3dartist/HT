@@ -203,6 +203,11 @@
   .tpc.money{display:inline-flex;align-items:center;gap:5px;background:color-mix(in srgb,var(--amber) 20%,transparent);border-color:color-mix(in srgb,var(--amber) 60%,transparent);color:var(--t-amber)}
   .inj-tok,.inj-key{width:15px;height:15px;border-radius:50%;background:linear-gradient(#d92d20,#d92d20) center/9px 3px no-repeat,linear-gradient(#d92d20,#d92d20) center/3px 9px no-repeat,#fff;box-shadow:0 1px 3px rgba(0,0,0,.45)}
   .tok .inj-tok{position:absolute;bottom:-4px;right:-5px}
+  .crd{display:inline-block;width:9px;height:12px;border-radius:2px;background:#f2c200;box-shadow:0 0 0 1px rgba(0,0,0,.28);vertical-align:-1px;font-style:normal}
+  .crd.r{background:#d92d20}.crd+.crd{margin-left:2px}
+  .tok .crd-tok,.bchip .crd-tok{position:absolute;top:50%;left:-7px;margin-top:-8px;z-index:3;width:11px;height:15px;transform:rotate(-8deg);box-shadow:0 0 0 1.5px #fff,0 1px 4px rgba(0,0,0,.5)}
+  .flag .crd{margin-right:3px;vertical-align:-2px}.flag .crd+.crd{margin-left:0}
+  .flag.crds{background:rgba(242,194,0,.14);color:var(--t-amber);border:1px solid rgba(242,194,0,.5)}
   .inj-key{display:inline-block;width:12px;height:12px;vertical-align:-2px;background-size:7px 3px,3px 7px,auto}
   .tok .coin-tok{position:absolute;top:-7px;left:-9px}
   .pit-summary{margin-top:16px;display:grid;gap:8px}
@@ -729,7 +734,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-56</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-57</span></div>
     <div class="top-btns"><button class="sync-btn" id="ht-go" onclick="htGo()" title="Actualitza des de Hattrick" aria-label="Actualitza des de Hattrick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/></svg></button><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -1439,7 +1444,7 @@ function renderPitch(){const s=curOwner();const lu=ensureLineups(s)[pitMatch];co
     if(pitSwap&&pitSwapSel===sid)cls+=' swapsel';
     let sb='';if(rto.stars&&RT&&RT.stars[sid]!=null){inner=rtFmt(RT.stars[sid]);cls+=' stars';sb='<span class="sb">★</span>';}
     const oc=`tokTap('${sid}','${statSeason}')`;
-    html+=`<div class="${cls}" data-sid="${sid}" style="left:${x}%;top:${y}%" onclick="${oc}"><div class="circ">${inner}${sb}${badge}${coin}${heart}${hurt}</div>${nm?`<div class="nm">${esc(nm)}</div>`:''}</div>`;});
+    html+=`<div class="${cls}" data-sid="${sid}" style="left:${x}%;top:${y}%" onclick="${oc}"><div class="circ">${inner}${sb}${badge}${coin}${heart}${hurt}${cardTok(_pi)}</div>${nm?`<div class="nm">${esc(nm)}</div>`:''}</div>`;});
   document.getElementById('pitch-mini').innerHTML=html;{const sbt=document.getElementById('pit-starbtn');if(sbt)sbt.classList.toggle('on',!!rto.stars);}try{renderPitRate(RT,rto);}catch(e){}
   const lg=document.querySelector('.pit-legend');if(lg)lg.innerHTML=pitSwap?'⇄ Mode intercanvi: toca un jugador i després la casella destí (o buida)':'🟢 100% · 🔵 50% · ⚪ no entrena · ⚫ a fitxar · <span class="inj-key"></span> lesionat<br>Mantén premut un jugador i arrossega’l per canviar-lo de posició';renderBench();
   renderPitSummary();}
@@ -1511,7 +1516,7 @@ function rtTeam(lu,o){const pl=[];BOARD.forEach(a=>{const d=lu.slots[a[0]];if(!d
   const out={sect:{},stars:{},n:pl.length},cal=rtCal(),press=o.tac==='press';out.cal=cal;
   RT_SECT.forEach(S=>{let sum=0;pl.forEach(e=>{let c=rtContrib(e.ps,e.line,e.side,S[1],S[2],e.ord);if(c>0){c=c*(RT_OC[e.line]?RT_OC[e.line][Math.min(3,cnt[e.line])]:1)+e.ps.ek*RT_EXP[S[1]];c*=rtStam(e.ps.st,press);}sum+=c;});
     sum*=rtFactor(S[1],o);out.sect[S[0]]=sum>0?Math.pow(sum*RT_SCALE[S[1]],1.2)/4+1:0.75;});
-  out.inj=pl.filter(e=>{const d=htInjuryEnd(e.p);return d&&d>new Date();}).map(e=>e.p.nom);out.nord=0;pl.forEach(e=>{out.stars[e.sid]=rtStars(e.ps,e.line,e.side,e.ord)*rtK(cal,e.line);if(e.ord!=='N')out.nord++;});
+  out.inj=pl.filter(e=>{const d=htInjuryEnd(e.p);return d&&d>new Date();}).map(e=>e.p.nom);out.san=pl.filter(e=>/crd r/.test(cardTok(e.p))).map(e=>e.p.nom);out.nord=0;pl.forEach(e=>{out.stars[e.sid]=rtStars(e.ps,e.line,e.side,e.ord)*rtK(cal,e.line);if(e.ord!=='N')out.nord++;});
   const q=k=>Math.max(1,Math.floor((out.sect[k]-1)*4+1));out.hat=3*q('mf')+q('dl')+q('dc')+q('dr')+q('al')+q('ac')+q('ar');
   return out;}
 function rtToggleStars(){rtSet('stars',rtOpts().stars?0:1);}
@@ -1540,6 +1545,7 @@ function renderPitRate(R,o){const el=document.getElementById('pit-rate');if(!el)
   if(o.tac)fx.push('Tàctica: '+TAC[o.tac]);
   h+='<div class="rt-note"><b style="color:var(--ink)">HatStats '+R.hat+'</b>'+(fx.length?' · '+fx.join(' · '):'')+'</div>'
     +(R.inj&&R.inj.length?'<div class="rt-note" style="color:var(--t-amber)">🩹 Lesionats a l\'onze segons Hattrick: '+R.inj.map(esc).join(', ')+'. Les notes els compten com si juguessin.</div>':'')
+    +(R.san&&R.san.length?'<div class="rt-note" style="color:var(--t-amber)"><i class="crd r"></i> Sancionats a l\'onze: '+R.san.map(esc).join(', ')+'. No podran jugar aquest partit.</div>':'')
     +(R.n<11?'<div class="rt-note" style="color:var(--t-amber)">Falten '+(11-R.n)+' jugadors a l\'onze: les notes de l\'equip són parcials.</div>':'')
     +'<div class="rt-note">Càlcul amb les habilitats, la forma, la resistència, l\'experiència i la fidelitat d\'ara, i les fórmules de la comunitat (Hattrick no publica les seves). '
     +'Estrelles ajustades per línia amb notes reals dels teus partits'+(R.cal.n?' i amb la de l\'últim partit de '+R.cal.n+' jugadors.':'.')+' Tothom amb ordre individual «normal».</div>';
@@ -1625,7 +1631,7 @@ function openSlot(sid,role){
   const rowHTML=(p,cls)=>{
     const sk=(+p[skKey]||0);const skStr=sk>0?(skLab+' '+sk):'\u2014';
     const here=placed[p.id];const posLbl=(here&&here!==sid)?slotShort(here):'';
-    const tags=`${p.home?'<span class="heart sm">\u2665</span>':''}${p.rol==='caixa'?'<span class="coin sm">$</span>':''}${p.planned?'\ud83d\udd37 ':''}`;
+    const tags=`${cardIco(p)}${p.home?'<span class="heart sm">\u2665</span>':''}${p.rol==='caixa'?'<span class="coin sm">$</span>':''}${p.planned?'\ud83d\udd37 ':''}`;
     const cur=(d.playerId===p.id)?' cur':'';
     return `<button class="pk-row ${cls}${cur}" onclick="placePlayer('${sid}','${role}','${p.id}')"><span class="pk-nm">${tags}${esc(p.nom)}</span><span class="pk-meta">${skStr}${posLbl?` \u00b7 <span class="pk-pos">${posLbl}</span>`:''}</span></button>`;
   };
@@ -2259,6 +2265,7 @@ function openStats(id,seasonId,mode,sid,role){
     ${mode==='plan'?`<div class="pj-tag"><span style="color:#5a9a34">verd</span> = nivell ${s?('en començar la T'+s.temporada):"d'avui"} · <span style="color:var(--amber)">groc</span> = el que hi puja${s?'':' amb tot el pla'} · <span style="color:#d0665e">vermell</span> = el que es perd</div>`:''}
     ${rows}
     ${nextUpsHTML(pl)}
+    ${(()=>{const c=cards(pl);return !c?'':'<div class="pj-warn">'+cardIco(pl)+(c.ban?'Sancionat: '+banTxt(c)+'.':c.y+(c.y===1?' targeta':' targetes: una més i es perd un partit')+'.')+'</div>';})()}
     ${(()=>{const ie=htInjuryEnd(pl);return (ie&&ie>new Date())?`<div class="pj-warn">🩹 Lesionat (${esc(pl.htExtra.lesio)} setm. a l'última importació): la projecció no hi compta entrenament fins al ${ie.toLocaleDateString('ca')}.</div>`:'';})()}
     ${(mode==='plan'&&!trained)?'<div class="pj-warn">No entrena '+(R?'en aquesta temporada':'a cap fase del pla')+'; posa\'l a l\'alineació d\'una fase per veure el que puja.</div>':''}
     ${mode==='now'?rtPosHTML(pl):''}
@@ -2343,7 +2350,7 @@ function applyChpp(d){
     if(h.home!=null)p.home=h.home?'1':'';
     if(h.nacionalitat)p.nacionalitat=h.nacionalitat;
     if(h.dorsal!=null)p.dorsal=h.dorsal;
-    p.htExtra={...(p.htExtra||{}),...Object.fromEntries(Object.entries({exp:h.exp,lid:h.lid,fid:h.fid,lesio:h.lesio,venda:h.venda,targ:h.targ,setmanes:h.setmanes,qup:h.qup,pup:h.pup,upd:h.upd}).filter(([k,v])=>v!=null))};
+    p.htExtra={...(p.htExtra||{}),...Object.fromEntries(Object.entries({exp:h.exp,lid:h.lid,fid:h.fid,lesio:h.lesio,venda:h.venda,targ:h.targ,tv:h.tv,setmanes:h.setmanes,qup:h.qup,pup:h.pup,upd:h.upd}).filter(([k,v])=>v!=null))};
     const changes=[];const first=!p.htSync;if(first&&!isNew)rep.linked=(rep.linked||0)+1;
     CHPP_SK.forEach(k=>{if(h[k]==null)return;const nv=+h[k];if(!isNew&&!first&&nv!==before[k]){changes.push(SKILL_LAB[k]+' '+before[k]+'→'+nv);if(nv>before[k])rep.ups.push({nom:p.nom,k,from:before[k],to:nv});}p[k]=String(nv);});
     // Historial (1 entrada per dia) → servirà per calibrar SKILL_MULT amb pujades reals
@@ -2406,7 +2413,7 @@ function htCsvToPlayers(text){
     if(esp&&!ESP_LIST.some(e=>e[0]===esp))esp=HT_ESP_ALIAS[esp.toLowerCase()]||esp;
     const p={htid:o.htid,nom:(o.nom||'').replace(/\s+/g,' ').trim(),age:num(o.age),ageDays:num(o.ageDays),tsi:num(o.tsi),sou:num(o.sou),
       forma:num(o.forma),resist:num(o.resist),esp,home:!!(o.home&&o.home!=='0'),nacionalitat:o.nac||'',dorsal:o.dorsal||'',
-      exp:num(o.exp),lid:num(o.lid),fid:num(o.fid),lesio:num(o.lesio)??-1,targ:num(o.targ),venda:!!(o.venda&&o.venda!=='0'),
+      exp:num(o.exp),lid:num(o.lid),fid:num(o.fid),lesio:num(o.lesio)??-1,targ:num(o.targ)||0,tv:1,venda:!!(o.venda&&o.venda!=='0'),
       setmanes:num(o.setmanes),qup:num(o.qup),pup:o.pup||'',upd:o.updData||''};
     ['por','def','cre','ext','pas','ano','pa'].forEach(k=>{p[k]=num(o[k]);});
     players.push(p);});
@@ -2605,10 +2612,10 @@ function htFinRowsHTML(cls,head){const ht=state.ht;if(!ht||(!ht.fin&&!ht.sta))re
 function finGateFn(){const ht=state.ht,fin=ht&&ht.fin;if(!fin||!fin.avg||!(ht.fx||[]).length)return ()=>0;
   const avg=+fin.avg.i[0]||0,hl=+ht.hl||avg*2;const L=ht.fx.filter(f=>!f[4]&&f[1]==='league'&&f[0]).map(f=>({t:new Date(f[0]+'T12:00:00'),home:f[2]}));
   return (a,b)=>{const m=L.filter(f=>f.t>=a&&f.t<b);if(!m.length)return 0;return m.reduce((n,f)=>n+(f.home?hl:0),0)-avg;};}
-function htChecksHTML(){const a=htWeekIssues(),s=htSaleIssues();if(!a.length&&!s.length)return '';
+function htChecksHTML(){const a=htWeekIssues(),s=htSaleIssues(),c=htCardIssues();if(!a.length&&!s.length&&!c.length)return '';
   const sub=state.ht&&state.ht.d?'Hattrick · lectura del '+tlDate(state.ht.d):'Hattrick';
   const row=(ico,t,warn)=>'<div class="htchk"><div class="av" style="border-color:'+(warn?'rgba(228,171,61,.55)':'var(--brd)')+'"><div class="avd"><div class="n">'+ico+'</div><div class="m"></div></div><div class="avt"><div class="n" style="white-space:normal">'+esc(t)+'</div><div class="s">'+esc(sub)+'</div></div></div></div>';
-  return a.map(i=>row('⚠',i.t,true)+(i.k==='noph'?'<div class="tl-actions" style="margin:2px 0 10px"><button class="mini gc" onclick="htAddPhase()">＋ Afegeix-la al pla</button></div>':'')).join('')+s.map(i=>row('💶',i.t,!i.inPlan)).join('');}
+  return c.map(i=>row('<i class="crd r" style="width:15px;height:21px"></i>',i.t,true)+'<div class="tl-actions" style="margin:2px 0 10px"><button class="mini gc" onclick="openPhasePitch(\''+i.ph+'\');setMatch(\''+i.lu+'\')">⚽ Obre l\'alineació</button></div>').join('')+a.map(i=>row('⚠',i.t,true)+(i.k==='noph'?'<div class="tl-actions" style="margin:2px 0 10px"><button class="mini gc" onclick="htAddPhase()">＋ Afegeix-la al pla</button></div>':'')).join('')+s.map(i=>row('💶',i.t,!i.inPlan)).join('');}
 // En arrencar: si l'adreça porta dades, s'apliquen. Sense confirmació només si venim de Hattrick i són acabades de llegir.
 async function htTocReceive(){
   const m=(location.hash||'').match(/^#ht=(.+)$/);if(!m)return;
@@ -2791,7 +2798,26 @@ function skChips(p){
   if(!a.length)return '';
   const top=a.slice().sort((x,y)=>y[1]-x[1]).slice(0,3);const rest=a.filter(x=>top.indexOf(x)<0);
   return '<div class="skills">'+top.map(x=>'<span class="skc">'+x[0]+' '+x[1]+'</span>').join('')+(rest.length?'<span class="skr">'+rest.map(x=>x[0]+' '+x[1]).join(' · ')+'</span>':'')+'</div>';}
+// v11-57: targetes. Regles de Hattrick: 3 targetes (lliga, copa i promoció sumen juntes) o una expulsió = fora del següent partit oficial, i després es netegen.
+function cards(p){const x=p.htExtra||{};if(!p.htSync||!x.tv||!(+x.targ>0))return null;const n=+x.targ,ti=_iso(new Date()),D=_iso(new Date(p.htSync));
+  if(n<3)return {y:n};
+  const m=((state.ht||{}).fx||[]).filter(f=>/^(league|cup|qualif|relegation)/.test(f[1]||'')&&f[0]>=D&&!f[4]).sort((a,b)=>a[0]<b[0]?-1:1)[0];
+  if((m?m[0]:_iso(_add(D+'T12:00:00',6)))<ti)return null; // el partit ja s'ha jugat: sanció complerta
+  return {ban:1,d:m?m[0]:'',lu:m&&/^cup/.test(m[1])?'copa':'lliga'};}
+function banTxt(c){return c.d?'no pot jugar el partit de '+(c.lu==='copa'?'copa':'lliga')+' del '+tlDate(c.d).slice(0,5):'no pot jugar el proper partit oficial';}
+function phaseOn(d){const t=new Date((d||_iso(new Date()))+'T12:00:00');const w=trainWeeks().find(w=>w.dw<=t&&_add(w.dw,7)>t);return (w&&w.ph)||null;}
+// Marca al camp i a la banqueta: vermella si és l'alineació del partit que es perd; groga si està a una targeta de la sanció
+function cardTok(p){const c=p&&cards(p);if(!c)return '';if(c.y)return c.y===2?'<i class="crd crd-tok" title="2 targetes: una més i sancionat"></i>':'';
+  const s=curOwner();if(!s||c.lu!==pitMatch)return '';const d=c.d||_iso(new Date());
+  if(pitKind==='phase'){if(phaseOn(d)!==s)return '';}else{const R=seaRange(s),t=new Date(d+'T12:00:00');if(R&&(t<R.start||t>=R.end))return '';}
+  return '<i class="crd r crd-tok" title="Sancionat"></i>';}
+function cardIco(p){const c=cards(p);return !c?'':(c.ban?'<i class="crd r"></i> ':'<i class="crd"></i>'.repeat(c.y)+' ');}
+// Sancionats que són a l'alineació (onze o banqueta) de la fase que toca el dia del partit
+function htCardIssues(){const out=[];(state.players||[]).forEach(p=>{if(p.planned)return;const c=cards(p);if(!c||!c.ban)return;const ph=phaseOn(c.d);const L=ph&&ph.lineups&&ph.lineups[c.lu];if(!L)return;
+    const on=Object.values(L.slots||{}).some(d=>d&&d.playerId===p.id),sb=!on&&Object.values(L.subs||{}).includes(p.id);
+    if(on||sb)out.push({id:p.id,d:c.d,ph:ph.id,lu:c.lu,nom:p.nom,w:on?'a l\'onze':'a la banqueta',t:p.nom+' està sancionat: '+banTxt(c)+', i el tens '+(on?'a l\'onze':'a la banqueta')+'.'});});return out;}
 function plFlags(p){const x=p.htExtra||{};let h='';
+  const cd=cards(p);if(cd)h+=cd.ban?' <span class="flag inj"><i class="crd r"></i> sancionat'+(cd.d?' · '+tlDate(cd.d).slice(0,5):'')+'</span>':' <span class="flag crds">'+'<i class="crd"></i>'.repeat(cd.y)+(cd.y===2?' una més i fora':'')+'</span>';
   const ie=htInjuryEnd(p);if(ie&&ie>new Date())h+=' <span class="flag inj">🩹 '+esc(x.lesio)+' setm.</span>';
   if(plOnSale(p)){const s=p.htSale;h+=' <span class="flag sale">💶 en venda'+(s&&(s.bid||s.start)?' · '+(s.bid?'oferta ':'')+finM(s.bid||s.start):'')+'</span>';}
   if(p.nou&&(Date.now()-new Date(p.nou+'T12:00:00'))<14*864e5)h+=' <span class="flag" style="background:rgba(90,170,255,.14);color:#8fc4ff;border:1px solid rgba(90,170,255,.5)">🆕 fitxat</span>';
@@ -2800,6 +2826,7 @@ function updAvBadge(){const el=document.getElementById('av-badge');if(!el)return
   const now=new Date();now.setHours(12,0,0,0);
   let n=(state.timeline||[]).filter(x=>+x.alert>0&&x.date&&daysBefore(x.date,x.alert)<=now).length;
   if(htReminderHTML())n++;
+  try{n+=htCardIssues().length;}catch(e){}
   try{n+=htWeekIssues().filter(i=>i.k!=='nolu').length+htSaleIssues().filter(i=>!i.inPlan).length;}catch(e){}
   el.textContent=n?String(n):'';icoBadge(n);}
 // v11-55: el mateix número a la icona de l'app. iOS només el pinta si s'han permès les notificacions, i només es posa al dia amb l'app oberta.
@@ -2814,6 +2841,7 @@ function pushPlan(){let a=[],rem='',n=0;
   try{a=(state.timeline||[]).filter(x=>+x.alert>0&&x.date).map(x=>[x.id,_iso(daysBefore(x.date,x.alert)),x.date,itemTitle(x)]);}catch(e){}
   try{const l=state.chpp&&state.chpp.last,w=htStaleDays();if(l&&isFinite(w)){let d=_add(new Date(l),w);const z=Math.max(+(localStorage.getItem('ht_rem_snooze')||0),window._htSnz||0);if(z>+d)d=new Date(z);rem=_iso(d);}}catch(e){}
   try{n=htWeekIssues().filter(i=>i.k!=='nolu').length+htSaleIssues().filter(i=>!i.inPlan).length;}catch(e){}
+  try{htCardIssues().forEach(i=>{const d=i.d||_iso(new Date());a.push(['san'+i.id,_iso(daysBefore(d,1)),d,'Sancionat: '+i.nom+' (el tens '+i.w+')']);});}catch(e){}
   return {a,rem,n};}
 function pushLs(v){try{if(v===undefined)return JSON.parse(localStorage.getItem('ht_push')||'null');if(v)localStorage.setItem('ht_push',JSON.stringify(v));else localStorage.removeItem('ht_push');}catch(e){}return null;}
 function pushState(){if(!isIcon())return 'web';if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window))return 'no';
@@ -2939,7 +2967,7 @@ function subStars(p,key,cal){const ps=rtPl(p),v=k=>{const r=SUB_RT[k],l=RT_LINE[
 function renderBench(){const el=document.getElementById('pit-bench');const s=curOwner();if(!el||!s)return;const lu=ensureLineups(s)[pitMatch];
   const subs=subsOf(lu);const list=benchPlayers();if(pitSel&&!list.some(p=>p.id===pitSel))pitSel=null;let nS=0;const stOn=!!rtOpts().stars,cal=stOn?rtCal():null;
   const chips=SUBS.map(a=>{const p=subs[a[0]]?state.players.find(q=>q.id===subs[a[0]]):null;if(p)nS++;let sv=null;if(p&&stOn)try{sv=subStars(p,a[0],cal);}catch(e){}
-    return '<div class="bchip bsub'+(p?'':' bempty')+(p&&p.planned?' bsg':'')+(p&&pitSel===p.id?' sel':'')+'" data-sub="'+a[0]+'"'+(p?' data-pid="'+p.id+'"':'')+' onclick="subTap(&quot;'+a[0]+'&quot;)"><small class="bl">'+a[1]+'</small><div class="circ">'+(p?(sv!=null?rtFmt(sv)+'<span class="sb">★</span>':benchAbbr(p))+(p.home?'<span class="bh">♥</span>':''):'')+'</div><b>'+(p?esc(p.nom||'?'):'&nbsp;')+'</b></div>';}).join('');
+    return '<div class="bchip bsub'+(p?'':' bempty')+(p&&p.planned?' bsg':'')+(p&&pitSel===p.id?' sel':'')+'" data-sub="'+a[0]+'"'+(p?' data-pid="'+p.id+'"':'')+' onclick="subTap(&quot;'+a[0]+'&quot;)"><small class="bl">'+a[1]+'</small><div class="circ">'+(p?(sv!=null?rtFmt(sv)+'<span class="sb">★</span>':benchAbbr(p))+(p.home?'<span class="bh">♥</span>':'')+cardTok(p):'')+'</div><b>'+(p?esc(p.nom||'?'):'&nbsp;')+'</b></div>';}).join('');
   el.innerHTML='<div class="bench-h">Substituts · '+nS+'/7'+(new Set(Object.values(subs)).size<nS?' llocs · '+new Set(Object.values(subs)).size+(new Set(Object.values(subs)).size===1?' jugador':' jugadors'):'')+'</div><div class="bench-row">'+chips+'</div>';
   const n=BOARD.filter(a=>lu.slots[a[0]]).length;const c=document.getElementById('pit-count');
   if(c){c.textContent=n+'/11';c.className='pit-count'+(n===11?' ok':n>11?' over':'');}
@@ -2975,7 +3003,7 @@ function openSub(key){const s=curOwner();if(!s)return;const lu=ensureLineups(s)[
   const inSub={};Object.keys(sb).forEach(k=>{(inSub[sb[k]]=inSub[sb[k]]||[]).push(k);});
   const list=benchPlayers().slice().sort((x,y)=>(sk?((+y[sk]||0)-(+x[sk]||0)):0)||((y.tsi||0)-(x.tsi||0)));
   const row=p=>{const o=inSub[p.id];const ol=(o||[]).filter(k=>k!==key).map(k=>(SUBS.find(x=>x[0]===k)||[])[1]).join(', ');const v=sk?(+p[sk]||0):0;
-    return '<button class="pk-row avail'+(sb[key]===p.id?' cur':'')+'" onclick="subSet(\''+key+'\',\''+p.id+'\')"><span class="pk-nm">'+(p.home?'<span class="heart sm">♥</span>':'')+(p.planned?'🔷 ':'')+esc(p.nom)+'</span><span class="pk-meta">'+(v>0?(SKILL_LAB[sk]||'')+' '+v:'—')+(ol?' · <span class="pk-pos">subst. '+esc(ol)+'</span>':'')+'</span></button>';};
+    return '<button class="pk-row avail'+(sb[key]===p.id?' cur':'')+'" onclick="subSet(\''+key+'\',\''+p.id+'\')"><span class="pk-nm">'+cardIco(p)+(p.home?'<span class="heart sm">♥</span>':'')+(p.planned?'🔷 ':'')+esc(p.nom)+'</span><span class="pk-meta">'+(v>0?(SKILL_LAB[sk]||'')+' '+v:'—')+(ol?' · <span class="pk-pos">subst. '+esc(ol)+'</span>':'')+'</span></button>';};
   document.getElementById('sheet-title').textContent='Substitut · '+a[1];
   document.getElementById('sheet-body').innerHTML='<div class="pk-quick"><button onclick="subSet(\''+key+'\',\'\')">— Buida</button><button onclick="subCreateSign(\''+key+'\')">➕ Jugador a fitxar</button></div><div class="pk-h avail">Fora de l’onze ('+list.length+')</div>'+(list.length?list.map(row).join(''):'<div class="lp-empty">Tots els jugadors són al camp.</div>');
   sheetSave=null;var sv=document.querySelector('.sheet-actions .save');if(sv)sv.style.display='none';
