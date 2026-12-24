@@ -757,7 +757,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-60</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-61</span></div>
     <div class="top-btns"><button class="sync-btn" id="ht-go" onclick="htGo()" title="Actualitza des de Hattrick" aria-label="Actualitza des de Hattrick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/></svg></button><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -2685,13 +2685,16 @@ function htTocExtra(o){const x=o&&o.x;
   if(si.length||sy.length)h+='<div class="pk-h avail">💶 En venda a Hattrick</div>'+si.map(i=>'<div class="sm-row">'+esc(i.t)+'</div>').join('')+sy.map(t=>'<div class="sm-row" style="color:var(--dim)">'+esc(t)+'</div>').join('');
   return h;}
 // Fase d'entrenament del pla que toca avui (la mateixa regla que les projeccions)
-function htPhaseNow(){const t=new Date();t.setHours(12,0,0,0);const w=trainWeeks().find(w=>w.dw<=t&&_add(w.dw,7)>t);return (w&&w.ph)||null;}
+// v11-61: Hattrick compta l'entrenament la nit de dijous, amb els partits dels set dies d'abans i l'entrenament que hi hagi posat llavors.
+// Per això el que mana és la fase del proper dijous (avui, si ja ho és), amb les mateixes setmanes que les projeccions.
+function htThu(){const t=new Date();t.setHours(12,0,0,0);return _add(t,(4-t.getDay()+7)%7);}
+function htPhaseNow(){const i=_wkIdx(htThu()),w=trainWeeks().find(w=>_wkIdx(w.dw)===i);return (w&&w.ph)||null;}
 function htWeekIssues(){const ht=state.ht;if(!ht||!ht.tr)return [];const out=[];const ti=_iso(new Date());
   const ph=htPhaseNow();
   if(!ph){if(HT_TT[ht.tr.type]&&!(ht.wk&&ht.wk.b&&ht.wk.b<=ti))out.push({k:'noph',t:'A Hattrick entrenes '+TRAIN_LABEL[HT_TT[ht.tr.type]]+', però el pla no té cap fase d\'entrenament aquesta setmana.'});return out;}
   if(ht.wk&&ht.wk.b&&ht.wk.b<=ti)return out; // la lectura és d'una setmana d'entrenament que ja ha passat
   const code=HT_TT[ht.tr.type];
-  if(code&&code!==ph.trainType){out.push({k:'type',t:'A Hattrick entrenes '+TRAIN_LABEL[code]+', però el pla diu '+TRAIN_LABEL[ph.trainType]+' aquesta setmana.'});return out;}
+  if(code&&code!==ph.trainType){const D=_iso(htThu()),now=D===ti;out.push({k:'type',now:now,d:D,to:TRAIN_LABEL[ph.trainType],t:(now?'Avui, dijous':'Dijous '+tlDate(D).slice(0,5))+': canvia l\'entrenament a '+TRAIN_LABEL[ph.trainType]+'. Ara a Hattrick hi tens '+TRAIN_LABEL[code]+'.'});return out;}
   if(!ht.wk||!code)return out;
   const ms=ht.wk.m||[],noLu=ms.filter(m=>!m[4]&&!(m[5]||[]).length),rate={};
   ms.forEach(m=>(m[5]||[]).forEach(q=>{if(!(+q[2]>0))return;const r=slotPct(HT_POS[q[1]]||'',ph.trainType);if(r>(rate[q[0]]||0))rate[q[0]]=r;}));
@@ -2788,7 +2791,7 @@ function finGateFn(){const ht=state.ht,fin=ht&&ht.fin;if(!fin||!fin.avg||!(ht.fx
 function htChecksHTML(){const a=htWeekIssues(),s=htSaleIssues(),c=htCardIssues();let e=[];try{e=htStadiumIssues();}catch(x){console.error(x);}if(!a.length&&!s.length&&!c.length&&!e.length)return '';
   const sub=state.ht&&state.ht.d?'Hattrick · lectura del '+tlDate(state.ht.d):'Hattrick';
   const row=(ico,t,warn)=>'<div class="htchk"><div class="av" style="border-color:'+(warn?'rgba(228,171,61,.55)':'var(--brd)')+'"><div class="avd"><div class="n">'+ico+'</div><div class="m"></div></div><div class="avt"><div class="n" style="white-space:normal">'+esc(t)+'</div><div class="s">'+esc(sub)+'</div></div></div></div>';
-  return c.map(i=>row('<i class="crd r" style="width:15px;height:21px"></i>',i.t,true)+'<div class="tl-actions" style="margin:2px 0 10px"><button class="mini gc" onclick="openPhasePitch(\''+i.ph+'\');setMatch(\''+i.lu+'\')">⚽ Obre l\'alineació</button></div>').join('')+a.map(i=>row('⚠',i.t,true)+(i.k==='noph'?'<div class="tl-actions" style="margin:2px 0 10px"><button class="mini gc" onclick="htAddPhase()">＋ Afegeix-la al pla</button></div>':'')).join('')+s.map(i=>row('💶',i.t,!i.inPlan)).join('')+e.map(i=>row('🏟',i.h+'. '+i.t,i.lv===2)+'<div class="tl-actions" style="margin:2px 0 10px"><button class="mini gc" onclick="openEstadi()">🏟 Obre l\'estadi</button><button class="mini" onclick="stSnooze(28)">💤 4 setmanes</button><button class="mini" onclick="stSnooze(3650)">Treu</button></div>').join('');}
+  return c.map(i=>row('<i class="crd r" style="width:15px;height:21px"></i>',i.t,true)+'<div class="tl-actions" style="margin:2px 0 10px"><button class="mini gc" onclick="openPhasePitch(\''+i.ph+'\');setMatch(\''+i.lu+'\')">⚽ Obre l\'alineació</button></div>').join('')+a.map(i=>row(i.k==='type'&&!i.now?'🗓':'⚠',i.t,i.k!=='type'||i.now)+(i.k==='noph'?'<div class="tl-actions" style="margin:2px 0 10px"><button class="mini gc" onclick="htAddPhase()">＋ Afegeix-la al pla</button></div>':'')).join('')+s.map(i=>row('💶',i.t,!i.inPlan)).join('')+e.map(i=>row('🏟',i.h+'. '+i.t,i.lv===2)+'<div class="tl-actions" style="margin:2px 0 10px"><button class="mini gc" onclick="openEstadi()">🏟 Obre l\'estadi</button><button class="mini" onclick="stSnooze(28)">💤 4 setmanes</button><button class="mini" onclick="stSnooze(3650)">Treu</button></div>').join('');}
 // En arrencar: si l'adreça porta dades, s'apliquen. Sense confirmació només si venim de Hattrick i són acabades de llegir.
 async function htTocReceive(){
   const m=(location.hash||'').match(/^#ht=(.+)$/);if(!m)return;
@@ -3001,7 +3004,7 @@ function updAvBadge(){const el=document.getElementById('av-badge');if(!el)return
   if(htReminderHTML())n++;
   try{n+=htCardIssues().length;}catch(e){}
   try{n+=htStadiumIssues().length;}catch(e){}
-  try{n+=htWeekIssues().filter(i=>i.k!=='nolu').length+htSaleIssues().filter(i=>!i.inPlan).length;}catch(e){}
+  try{n+=htWeekIssues().filter(i=>i.k!=='nolu'&&(i.k!=='type'||i.now)).length+htSaleIssues().filter(i=>!i.inPlan).length;}catch(e){}
   el.textContent=n?String(n):'';icoBadge(n);}
 // v11-55: el mateix número a la icona de l'app. iOS només el pinta si s'han permès les notificacions, i només es posa al dia amb l'app oberta.
 function icoState(){if(!isIcon())return 'web';if(!('setAppBadge' in navigator)||!('Notification' in window))return 'no';return Notification.permission;}
@@ -3014,8 +3017,9 @@ async function icoAsk(){let r='';try{r=await Notification.requestPermission();}c
 function pushPlan(){let a=[],rem='',n=0;
   try{a=(state.timeline||[]).filter(x=>+x.alert>0&&x.date).map(x=>[x.id,_iso(daysBefore(x.date,x.alert)),x.date,itemTitle(x)]);}catch(e){}
   try{const l=state.chpp&&state.chpp.last,w=htStaleDays();if(l&&isFinite(w)){let d=_add(new Date(l),w);const z=Math.max(+(localStorage.getItem('ht_rem_snooze')||0),window._htSnz||0);if(z>+d)d=new Date(z);rem=_iso(d);}}catch(e){}
-  try{n=htWeekIssues().filter(i=>i.k!=='nolu').length+htSaleIssues().filter(i=>!i.inPlan).length;}catch(e){}
+  try{n=htWeekIssues().filter(i=>i.k!=='nolu'&&i.k!=='type').length+htSaleIssues().filter(i=>!i.inPlan).length;}catch(e){}
   try{htCardIssues().forEach(i=>{const d=i.d||_iso(new Date());a.push(['san'+i.id,_iso(daysBefore(d,1)),d,'Sancionat: '+i.nom+' (el tens '+i.w+')']);});}catch(e){}
+  try{htWeekIssues().filter(i=>i.k==='type').forEach(i=>a.push(['ent',i.d,i.d,'Canvia l\'entrenament a '+i.to]));}catch(e){}
   try{htStadiumIssues().forEach(i=>{const d=_iso(_add(new Date(i.d+'T12:00:00'),1));a.push(['est'+i.lv,d,d,i.h]);});}catch(e){}
   return {a,rem,n};}
 function pushLs(v){try{if(v===undefined)return JSON.parse(localStorage.getItem('ht_push')||'null');if(v)localStorage.setItem('ht_push',JSON.stringify(v));else localStorage.removeItem('ht_push');}catch(e){}return null;}
