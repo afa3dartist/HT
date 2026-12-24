@@ -757,7 +757,7 @@
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">HT · Roadmap <span class="brand-v">v11-59</span></div>
+    <div class="brand">HT · Roadmap <span class="brand-v">v11-60</span></div>
     <div class="top-btns"><button class="sync-btn" id="ht-go" onclick="htGo()" title="Actualitza des de Hattrick" aria-label="Actualitza des de Hattrick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/></svg></button><button class="sync-btn" id="sync-btn" onclick="openSettings()" title="Ajustos i sincronització"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
   <div class="sync-status" id="sync-status"></div>
@@ -1037,10 +1037,18 @@ function bidFixOnce(){if(!state||state._bid10)return 0;state._bid10=1;let n=0;
     const p=x.playerId&&(state.players||[]).find(q=>q.id===x.playerId),h=p&&p.htSale;
     if(x.sold||(h&&+h.bid>0)){const v=x.sold?a/10:+h.bid;if(v!==a){x.priceMin=v;x.priceMax=v;n++;}}});
   return n+1;}
+// v11-60: Hattrick guarda l'oferta amagada en la seva moneda interna (10 per cada euro) i ensenya el preu actual en euros. Mana el preu visible; si no quadra, oferta/10.
+function bidEur(bid,vis){bid=+bid||0;vis=+vis||0;if(!(bid>0))return 0;const r=vis>0?bid/vis:0;if(Math.abs(r-1)<.01||Math.abs(r-10)<.1)return vis;const b=Math.round(bid/10);return vis>0&&b<vis?bid:b;}
+// Un sol cop: ofertes en curs que ja eren desades amb un zero de més
+function bidEurOnce(){if(!state||state._bid11)return 0;state._bid11=1;
+  ((state.ht&&state.ht.sale)||[]).forEach(q=>{const old=+q[2]||0,v=bidEur(old,q[1]);if(v===old)return;q[2]=v;
+    const p=htByHtid(q[0]);if(!p)return;if(p.htSale&&+p.htSale.bid===old)p.htSale.bid=v;
+    (state.timeline||[]).forEach(x=>{if(x.kind==='sale'&&!x.sold&&x.playerId===p.id&&+x.priceMin===old&&+x.priceMax===old){x.priceMin=v;x.priceMax=v;}});});
+  return 1;}
 function purgeExClub(){if(!state||!state.players)return 0;const g=state.players.filter(p=>p.exClub&&!p.planned);if(!g.length)return 0;const day=_iso(new Date());
   g.forEach(p=>{(state.timeline||[]).forEach(x=>{if(x.kind==='sale'&&x.playerId===p.id&&!x.sold){savePlan(x);x.sold=1;x.title=p.nom;if(!x.date||x.date>day)x.date=day;}});deletePlayerRefs(p.id);});
   const ids=new Set(g.map(p=>p.id));state.players=state.players.filter(p=>!ids.has(p.id));return g.length;}
-function render(){try{const _b=bidFixOnce();if(purgeExClub()||_b)save();}catch(e){}renderLinia();renderAvisosTab();renderSquad();renderHtBar();renderRefs();renderCurves();}
+function render(){try{const _b=bidFixOnce()+bidEurOnce();if(purgeExClub()||_b)save();}catch(e){}renderLinia();renderAvisosTab();renderSquad();renderHtBar();renderRefs();renderCurves();}
 
 function _sat(d){return new Date(d+'T12:00:00');}
 function _add(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
@@ -2657,7 +2665,7 @@ function htTocExtra(o){const x=o&&o.x;
   if(x.sta)ht.sta=x.sta;
   if(x.fan&&+x.fan.n>0&&+x.fan.m>=0)ht.fan={n:+x.fan.n,m:+x.fan.m,up:x.fan.up||[],d:d};else if(prev.fan)ht.fan=prev.fan;
   if(x.fx)ht.fx=x.fx;
-  if(x.sale)ht.sale=(+o.v||2)<3?x.sale.map(q=>{const a=q.slice();a[2]=bidFix(a[2],a[1]);return a;}):x.sale;
+  if(x.sale)ht.sale=x.sale.map(q=>{const a=q.slice();a[2]=bidEur(a[2],a[1]);return a;});
   if(ht.fin){const fx={};(ht.fx||[]).forEach(f=>{fx[f[3]]=f;});let best=0;
     (ht.fin.g||[]).forEach(g=>{const f=fx[g[0]];if(f&&f[1]==='league'&&f[2]&&+g[1]>best)best=+g[1];});
     ht.hl=best||prev.hl||null;}
